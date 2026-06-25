@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { shiftBounds, snapToGrid, getLegalWindow } from '../algorithm';
+import { shiftBounds, snapToGrid, getLegalWindow, wouldBreakOverlap } from '../algorithm';
 import { axisLabelMinToTime } from '../timeFormat';
 import { BREAK_COLORS } from '../types';
 import type { BreakSlot, BreakType, ScheduledEmployee, ScheduleMode } from '../types';
@@ -67,7 +67,9 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
     const s1End = emp.breaks.find(b => b.type === 'silla1')?.end ?? em + 75;
     const brEnd = emp.breaks.find(b => b.type === 'break')?.end ?? s1End;
     const { earliest, latest } = getLegalWindow(em, xm, type, s1End, brEnd, brk.duration);
-    return newStart >= earliest && newStart + brk.duration <= xm && newStart <= latest;
+    const inWindow = newStart >= earliest && newStart + brk.duration <= xm && newStart <= latest;
+    if (!inWindow) return false;
+    return !wouldBreakOverlap(scheduled, scheduleMode, empId, type, newStart, brk.duration);
   }
 
   function handlePointerDown(e: React.PointerEvent<SVGRectElement>, emp: ScheduledEmployee, brk: BreakSlot) {
@@ -191,7 +193,7 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
               <text
                 x={dx + LABEL_W - 8} y={cy + 4}
                 textAnchor="end" fontSize={12} fontFamily="var(--font-sans)" fontWeight={400}
-                style={{ fill: emp.hasConflict ? 'var(--red)' : 'var(--tl-emp-label)' }}
+                style={{ fill: emp.hasConflict ? 'var(--red)' : emp.hasOverlap ? 'var(--amber)' : 'var(--tl-emp-label)' }}
               >
                 {lbl}
               </text>
@@ -252,6 +254,17 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
                         fill="none"
                         style={{ stroke: 'var(--red)', pointerEvents: 'none' }}
                         strokeWidth={2}
+                      />
+                    )}
+                    {brk.overlap && !brk.conflict && (
+                      <rect
+                        x={x1} y={y + 4}
+                        width={x2 - x1} height={ROW_H - 8}
+                        fill="none"
+                        stroke="var(--amber)"
+                        strokeWidth={2}
+                        strokeDasharray="4 2"
+                        style={{ pointerEvents: 'none' }}
                       />
                     )}
                     {x2 - x1 > 32 && (

@@ -7,6 +7,7 @@ interface Props {
   employeeCount: number;
   withBreaks: number;
   conflictCount: number;
+  overlapCount: number;
   totalBreakMin: number;
   theme: ThemeId;
   onThemeChange: (id: ThemeId) => void;
@@ -14,7 +15,7 @@ interface Props {
   onScheduleModeChange: (mode: ScheduleMode) => void;
 }
 
-export function AppHeader({ employeeCount, withBreaks, conflictCount, totalBreakMin, theme, onThemeChange, scheduleMode, onScheduleModeChange }: Props) {
+export function AppHeader({ employeeCount, withBreaks, conflictCount, overlapCount, totalBreakMin, theme, onThemeChange, scheduleMode, onScheduleModeChange }: Props) {
   return (
     <header className="app-header">
       <div className="header-brand">
@@ -44,6 +45,12 @@ export function AppHeader({ employeeCount, withBreaks, conflictCount, totalBreak
               {conflictCount}
             </span>
             <span className="stat-box-lbl">Conflictos</span>
+          </div>
+          <div className="stat-box">
+            <span className={`stat-box-val${overlapCount ? ' stat-box-val--amber' : ''}`}>
+              {overlapCount}
+            </span>
+            <span className="stat-box-lbl">Traslapes</span>
           </div>
           <div className="stat-box">
             <span className="stat-box-val">{totalBreakMin}</span>

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import type { EmployeeFormData, FormFieldErr } from '../hooks/useEmployees';
 import type { ScheduleMode } from '../types';
-import { validTime } from '../timeFormat';
-import { shiftBounds } from '../algorithm';
-import { AREAS, isValidArea } from '../areas';
+import { AREAS } from '../areas';
+import { validateEmployeeData } from '../utils/validateEmployee';
 
 interface Props {
   initialData?: EmployeeFormData;
@@ -29,12 +28,7 @@ export function EmployeeForm({
   const isMass = scheduleMode === 'mass';
 
   function validate(): FormFieldErr {
-    if (!name.trim()) return 'name';
-    if (!validTime(entry)) return 'entry';
-    if (!validTime(exit)) return 'exit';
-    if (shiftBounds(entry, exit)[2] <= 0) return 'exit';
-    if (isMass && !isValidArea(area)) return 'area';
-    return null;
+    return validateEmployeeData({ name, entry, exit, area }, scheduleMode);
   }
 
   function handleSubmit() {

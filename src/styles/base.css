@@ -1,0 +1,70 @@
+/* Variables base (Tema: Dark - â€” default) */
+:root {
+  --font-sans:    'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', Consolas, monospace;
+  --font-display: 'Inter', 'Segoe UI', system-ui, sans-serif;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --bg:          #0d0d0d;
+  --surf:        #181818;
+  --raised:      #222222;
+  --border:      #2e2e2e;
+  --border-tbl:  #30363d;
+  --text1:       rgba(232, 232, 232, 0.98);
+  --text2:       #888888;
+  --text3:       #4a4a4a;
+  --blue:        #4a9eff;
+  --green:       #3fa266;
+  --amber:       #e09a30;
+  --red:         #e0505a;
+
+  --break-s1: #4a9eff;
+  --break-br: #3fa266;
+  --break-s2: #e09a30;
+
+  --tbl-surface:   #0d1117;
+  --tbl-head:      #161b22;
+  --tbl-name:      #1c2128;
+  --tbl-name-alt:  #14181f;
+  --tbl-time:      #272e3a;
+  --tbl-time-alt:  #222933;
+  --tbl-s1:        #172636;
+  --tbl-s1-alt:    #142230;
+  --tbl-br:        #152c22;
+  --tbl-br-alt:    #12261d;
+  --tbl-s2:        #342a17;
+  --tbl-s2-alt:    #2a2213;
+  --tbl-est:       #252a33;
+  --tbl-est-alt:   #20242c;
+  --tbl-conflict:  #3f1f29;
+
+  /* SVG Timeline */
+  --tl-row-even:   #141414;
+  --tl-row-odd:    transparent;
+  --tl-grid:       #2a2a2a;
+  --tl-axis:       #3a3a3a;
+  --tl-axis-tick:  #555555;
+  --tl-axis-label: rgba(255,255,255,0.53);
+  --tl-emp-label:  rgba(255,255,255,0.91);
+  --tl-shift-bar:  #282828;
+  --tl-offset:     #e09a30;
+  --tl-break-text: #030303;
+}
+
+/* --- Global reset + base styles --- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text1);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono { font-family: var(--font-mono); }

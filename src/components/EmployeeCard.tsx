@@ -11,6 +11,7 @@ interface Props {
   isEditing: boolean;
   scheduleMode: ScheduleMode;
   onRemove: () => void;
+  onDuplicate: () => void;
   onNudgeOffset: (delta: number) => void;
   onStartEdit: () => void;
   onCancelEdit: () => void;
@@ -20,14 +21,15 @@ interface Props {
 
 export function EmployeeCard({
   emp, scheduled, isEditing, scheduleMode,
-  onRemove, onNudgeOffset, onStartEdit, onCancelEdit, onSaveEdit, onClearOverrides,
+  onRemove, onDuplicate, onNudgeOffset, onStartEdit, onCancelEdit, onSaveEdit, onClearOverrides,
 }: Props) {
   const conflict = scheduled?.hasConflict ?? false;
+  const overlap = !conflict && (scheduled?.hasOverlap ?? false);
   const hasOverrides = emp.breakOverrides && Object.keys(emp.breakOverrides).length > 0;
 
   return (
     <article
-      className={`emp-card${conflict ? ' emp-card--conflict' : ''}`}
+      className={`emp-card${conflict ? ' emp-card--conflict' : overlap ? ' emp-card--overlap' : ''}`}
       aria-label={`Empleado: ${emp.name}`}
     >
       {isEditing ? (
@@ -44,7 +46,7 @@ export function EmployeeCard({
       ) : (
         <>
           <div className="emp-card-row0">
-            <span className={`emp-name${conflict ? ' emp-name--conflict' : ''}`}>
+            <span className={`emp-name${conflict ? ' emp-name--conflict' : overlap ? ' emp-name--overlap' : ''}`}>
               {emp.name.length > 22 ? emp.name.slice(0, 21) + '…' : emp.name}
             </span>
             <div className="emp-card-actions">
@@ -55,6 +57,15 @@ export function EmployeeCard({
                 onClick={onStartEdit}
               >
                 ✎
+              </button>
+              <button
+                type="button"
+                className="emp-duplicate"
+                aria-label={`Duplicar ${emp.name}`}
+                title="Duplicar empleado"
+                onClick={onDuplicate}
+              >
+                ⧉
               </button>
               <button
                 type="button"
@@ -104,11 +115,18 @@ export function EmployeeCard({
             <div
               key={bi}
               className={`emp-brk-preview mono${brk.isOverride ? ' emp-brk-override' : ''}`}
-              style={{ color: brk.conflict ? 'var(--red)' : BREAK_COLORS[brk.type] }}
-              title={brk.isOverride ? 'Posición manual' : undefined}
+              style={{
+                color: brk.conflict
+                  ? 'var(--red)'
+                  : brk.overlap
+                    ? 'var(--amber)'
+                    : BREAK_COLORS[brk.type],
+              }}
+              title={brk.isOverride ? 'Posición manual' : brk.overlap ? 'Traslape con otro empleado' : undefined}
             >
               &nbsp;&nbsp;{BREAK_LABEL[brk.type]} {formatSlotAmPm(brk)}
               {brk.isOverride && ' ✎'}
+              {brk.overlap && !brk.conflict && ' ⚠'}
             </div>
           ))}
 

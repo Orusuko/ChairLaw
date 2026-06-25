@@ -24,6 +24,17 @@ export const THEMES: readonly ThemeMeta[] = [
   { id: 'dark-glass',    label: '🌑  Dark Glass',      swatches: ['#0f0e1a', '#1a1630', '#a78bfa', '#a78bfa', '#4ade80', '#fbbf24'] },
   { id: 'nature',        label: '🌿  Nature',          swatches: ['#f2f5ec', '#f8faf4', '#4a7c59', '#4a7c59', '#3a6e48', '#9a7040'] },
   { id: 'high-contrast', label: '♿  Alto Contraste',  swatches: ['#ffffff', '#ffffff', '#0000ee', '#0000ee', '#006600', '#885500'] },
+  { id: 'executive',      label: '◆  Executive',       swatches: ['#0a1220', '#121c2e', '#c9a227', '#4a7eb8', '#2d8a6e', '#c9a227'] },
+  { id: 'y2k',             label: '◎  Y2K',             swatches: ['#e8d4ff', '#ffffff', '#7b5cff', '#7b5cff', '#00d4aa', '#ff6bcb'] },
+  { id: 'marquee',         label: '✦  Marquee',         swatches: ['#1a0812', '#2d1020', '#f5c518', '#e8234a', '#f5c518', '#c0c0c0'] },
+  { id: 'nordic-pro',      label: '◐  Nordic Pro',      swatches: ['#f0f4f8', '#ffffff', '#4a6fa5', '#4a6fa5', '#5b8a72', '#c17f3a'] },
+  { id: 'clay-pop',        label: '◉  Clay Pop',        swatches: ['#fef6f0', '#ffffff', '#ff7e67', '#ff7e67', '#5ecba1', '#a78bfa'] },
+  { id: 'terracotta',      label: '◈  Terracotta',      swatches: ['#faf7f2', '#ffffff', '#c45c3e', '#c45c3e', '#6b7c4a', '#d4a574'] },
+  { id: 'pop-comic',        label: '★  Pop Comic',        swatches: ['#fffef0', '#ffffff', '#ff3366', '#3366ff', '#44dd88', '#ffcc00'] },
+  { id: 'candy-burst',      label: '✿  Candy Burst',      swatches: ['#fff5f8', '#ffffff', '#ff6b9d', '#ff6b9d', '#ffe066', '#6bcbff'] },
+  { id: 'sunset-drive',     label: '▷  Sunset Drive',     swatches: ['#1a0a28', '#2a1040', '#ff2d95', '#ff2d95', '#ff6b35', '#9b5de5'] },
+  { id: 'tropical-zest',    label: '◎  Tropical Zest',    swatches: ['#f0fff4', '#ffffff', '#ff6b6b', '#7bed9f', '#ffa502', '#ff6b6b'] },
+  { id: 'ticket-glow',      label: '◫  Ticket Glow',      swatches: ['#fff8f0', '#ffffff', '#e63946', '#e63946', '#f4a261', '#ffd166'] },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]['id'];

@@ -1,0 +1,6 @@
+/* Punto de entrada: importa los módulos de estilo en orden fijo */
+@import './base.css';
+@import './themes.css';
+@import './layout.css';
+@import './components.css';
+@import './print.css';

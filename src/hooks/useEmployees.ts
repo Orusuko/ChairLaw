@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { Employee, BreakType, ScheduleMode } from '../types';
-import { shiftBounds } from '../algorithm';
-import { validTime } from '../timeFormat';
-import { isValidArea, normalizeArea } from '../areas';
+import { normalizeArea } from '../areas';
+import { validateEmployeeData } from '../utils/validateEmployee';
+import { useHistory } from './useHistory';
 
 export interface EmployeeFormData {
   name: string;
@@ -14,26 +14,30 @@ export interface EmployeeFormData {
 export type FormFieldErr = 'name' | 'entry' | 'exit' | 'area' | null;
 
 export function useEmployees() {
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const {
+    value: employees,
+    set: setEmployees,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+  } = useHistory<Employee[]>([]);
+
   const [editingId, setEditingId] = useState<string | null>(null);
 
   function addEmployee(data: EmployeeFormData, mode: ScheduleMode = 'individual'): FormFieldErr {
-    const { name, entry, exit, area } = data;
-    if (!name.trim()) return 'name';
-    if (!validTime(entry)) return 'entry';
-    if (!validTime(exit)) return 'exit';
-    if (shiftBounds(entry, exit)[2] <= 0) return 'exit';
-    if (mode === 'mass' && !isValidArea(area)) return 'area';
+    const err = validateEmployeeData(data, mode);
+    if (err) return err;
 
     setEmployees(prev => [
       ...prev,
       {
-        id: String(Date.now()),
-        name: name.trim(),
-        entry,
-        exit,
+        id: crypto.randomUUID(),
+        name: data.name.trim(),
+        entry: data.entry,
+        exit: data.exit,
         offset: 0,
-        area: mode === 'mass' ? normalizeArea(area) : undefined,
+        area: mode === 'mass' ? normalizeArea(data.area) : undefined,
       },
     ]);
     return null;
@@ -63,23 +67,18 @@ export function useEmployees() {
   }
 
   function saveEdit(id: string, data: EmployeeFormData, mode: ScheduleMode = 'individual'): FormFieldErr {
-    const { name, entry, exit, area } = data;
-    if (!name.trim()) return 'name';
-    if (!validTime(entry)) return 'entry';
-    if (!validTime(exit)) return 'exit';
-    if (shiftBounds(entry, exit)[2] <= 0) return 'exit';
-    if (mode === 'mass' && !isValidArea(area)) return 'area';
+    const err = validateEmployeeData(data, mode);
+    if (err) return err;
 
     setEmployees(prev =>
       prev.map(e =>
         e.id === id
           ? {
               ...e,
-              name: name.trim(),
-              entry,
-              exit,
-              area: mode === 'mass' ? normalizeArea(area) : e.area,
-              // Limpiar overrides al cambiar horario o área
+              name: data.name.trim(),
+              entry: data.entry,
+              exit: data.exit,
+              area: mode === 'mass' ? normalizeArea(data.area) : e.area,
               breakOverrides: {},
             }
           : e,
@@ -107,6 +106,21 @@ export function useEmployees() {
     );
   }
 
+  function duplicateEmployee(id: string) {
+    setEmployees(prev => {
+      const emp = prev.find(e => e.id === id);
+      if (!emp) return prev;
+      const copy: Employee = {
+        ...emp,
+        id: crypto.randomUUID(),
+        name: emp.name.endsWith(' (copia)') ? emp.name : `${emp.name} (copia)`,
+        breakOverrides: {},
+      };
+      const idx = prev.findIndex(e => e.id === id);
+      return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
+    });
+  }
+
   return {
     employees,
     editingId,
@@ -118,5 +132,10 @@ export function useEmployees() {
     saveEdit,
     setBreakOverride,
     clearBreakOverrides,
+    duplicateEmployee,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
   };
 }

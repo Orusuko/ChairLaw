@@ -9,6 +9,7 @@ interface Props {
   editingId: string | null;
   scheduleMode: ScheduleMode;
   onRemove: (id: string) => void;
+  onDuplicate: (id: string) => void;
   onNudgeOffset: (id: string, delta: number) => void;
   onStartEdit: (id: string) => void;
   onCancelEdit: () => void;
@@ -18,7 +19,7 @@ interface Props {
 
 export function EmployeeList({
   employees, scheduled, editingId, scheduleMode,
-  onRemove, onNudgeOffset, onStartEdit, onCancelEdit, onSaveEdit, onClearOverrides,
+  onRemove, onDuplicate, onNudgeOffset, onStartEdit, onCancelEdit, onSaveEdit, onClearOverrides,
 }: Props) {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -58,6 +59,7 @@ export function EmployeeList({
               isEditing={editingId === emp.id}
               scheduleMode={scheduleMode}
               onRemove={() => onRemove(emp.id)}
+              onDuplicate={() => onDuplicate(emp.id)}
               onNudgeOffset={delta => onNudgeOffset(emp.id, delta)}
               onStartEdit={() => onStartEdit(emp.id)}
               onCancelEdit={onCancelEdit}

@@ -20,12 +20,16 @@ export interface BreakSlot {
   conflict: boolean;
   /** True si la posición viene de un override manual, no del algoritmo */
   isOverride?: boolean;
+  /** True si este break se solapa con el mismo tipo de break de otro empleado (mismo área en modo masivo) */
+  overlap?: boolean;
 }
 
 export interface ScheduledEmployee extends Employee {
   breaks: BreakSlot[];
   shiftHours: number;
   hasConflict: boolean;
+  /** True si al menos un break tiene overlap con otro empleado */
+  hasOverlap?: boolean;
 }
 
 export const BREAK_LABEL: Record<BreakType, string> = {

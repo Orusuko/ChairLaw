@@ -1,14 +1,11 @@
 import { forwardRef } from 'react';
-import type { BreakType, ScheduledEmployee, ScheduleMode } from '../types';
+import type { ScheduledEmployee, ScheduleMode } from '../types';
 import { BREAK_COLORS, BREAK_LABEL } from '../types';
 import { formatSlotAmPm, timeStrAmPm } from '../timeFormat';
+import { slotByType } from '../utils/scheduleHelpers';
 
 const IND_HEADERS = ['Empleado', 'Entrada', 'Salida', 'Ley Silla 1', 'Break', 'Ley Silla 2', 'Horas'] as const;
 const MASS_HEADERS = ['Área', 'Empleado', 'Entrada', 'Salida', 'Ley Silla 1', 'Break', 'Ley Silla 2', 'Horas'] as const;
-
-function slotByType(brks: ScheduledEmployee['breaks'], t: BreakType) {
-  return brks.find(b => b.type === t);
-}
 
 export interface ScheduleTableRefs {
   tableRef: React.RefObject<HTMLDivElement>;
@@ -25,7 +22,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(({ scheduled, ref
   const { tableRef, cardsRef } = refs;
   const isMass = scheduleMode === 'mass';
 
-  type TRow = { zebra: boolean; conflict: boolean; cells: string[]; area?: string };
+  type TRow = { zebra: boolean; conflict: boolean; overlap: boolean; cells: string[]; area?: string };
 
   const tableRows: TRow[] = [];
   scheduled.forEach((emp, rowIdx) => {
@@ -49,7 +46,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(({ scheduled, ref
       ? [emp.area ?? '—', ...base, ...breakCells]
       : [...base, ...breakCells];
 
-    tableRows.push({ zebra: rowIdx % 2 === 1, conflict: emp.hasConflict, cells, area: emp.area });
+    tableRows.push({ zebra: rowIdx % 2 === 1, conflict: emp.hasConflict, overlap: !!emp.hasOverlap, cells, area: emp.area });
   });
 
   const headers = isMass ? MASS_HEADERS : IND_HEADERS;
@@ -82,7 +79,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(({ scheduled, ref
                       `col-${ci}`,
                       isAreaCol ? 'col-area' : '',
                       row.zebra ? 'zebra-alt' : '',
-                      row.conflict ? 'row-conflict' : '',
+                      row.conflict ? 'row-conflict' : (row.overlap ? 'row-overlap' : ''),
                       est,
                     ].filter(Boolean).join(' ')}
                   >
@@ -104,7 +101,9 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(({ scheduled, ref
           return (
             <div
               key={emp.id}
-              className={`sc-card${emp.hasConflict ? ' sc-card--conflict' : ''}`}
+              className={`sc-card${
+                emp.hasConflict ? ' sc-card--conflict' : emp.hasOverlap ? ' sc-card--overlap' : ''
+              }`}
               role="listitem"
             >
               <div className="sc-card-head">

@@ -38,11 +38,22 @@ export function getLegalWindow(
   }
 }
 
-function getDurations(shiftH: number): { s1: number; br: number | null; s2: number } | null {
-  if (shiftH >= 7) return { s1: 15, br: 30, s2: 15 };
-  if (shiftH >= 6) return { s1: 12, br: 20, s2: 12 };
-  if (shiftH > 5)  return { s1: 10, br: null, s2: 10 };
-  return null;
+/** Minutos de Ley Silla 1 y 2 según duración del turno (misma duración para ambas). */
+function leySillaMinutes(shiftMinutes: number): number | null {
+  if (shiftMinutes < 300) return null;       // < 5:00 h — sin ley silla
+  if (shiftMinutes > 360) return 15;         // ≥ 6:01 h
+  if (shiftMinutes > 300) return 12;         // 5:01 – 6:00 h
+  return 10;                                 // exactamente 5:00 h
+}
+
+function getDurations(shiftMinutes: number): { s1: number; br: number | null; s2: number } | null {
+  const silla = leySillaMinutes(shiftMinutes);
+  if (silla === null) return null;
+  const shiftH = shiftMinutes / 60;
+  let br: number | null = null;
+  if (shiftH >= 7) br = 30;
+  else if (shiftH >= 6) br = 20;
+  return { s1: silla, br, s2: silla };
 }
 
 /**
@@ -97,7 +108,8 @@ export function generateSchedule(employees: Employee[]): ScheduledEmployee[] {
   const entryMins  = bounds.map(b => b[0]);
   const exitMins   = bounds.map(b => b[1]);
   const shifts     = bounds.map(b => b[2]);
-  const durs       = sorted.map((_, i) => getDurations(shifts[i]));
+  const shiftMins  = bounds.map(b => b[1] - b[0]);
+  const durs       = shiftMins.map(m => getDurations(m));
 
   let busy = 0;
 
@@ -266,6 +278,61 @@ export function applyScheduleWithOverridesMass(employees: Employee[]): Scheduled
   return applyOverrides(generateMassSchedule(employees));
 }
 
+function intervalsOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {
+  return aStart < bEnd && aEnd > bStart;
+}
+
+/**
+ * Indica si colocar un break en `newStart` solaparía con otro empleado
+ * del mismo tipo (misma área en modo masivo). Usado en drag y annotateOverlaps.
+ */
+export function wouldBreakOverlap(
+  scheduled: ScheduledEmployee[],
+  mode: ScheduleMode,
+  empId: string,
+  type: BreakType,
+  newStart: number,
+  duration: number,
+): boolean {
+  const emp = scheduled.find(e => e.id === empId);
+  if (!emp) return false;
+  const newEnd = newStart + duration;
+
+  return scheduled.some(peer => {
+    if (peer.id === empId) return false;
+    if (mode === 'mass' && normalizeArea(peer.area) !== normalizeArea(emp.area)) return false;
+    return peer.breaks.some(pb =>
+      pb.type === type &&
+      intervalsOverlap(newStart, newEnd, pb.start, pb.end),
+    );
+  });
+}
+
+/**
+ * Marca los breaks que se solapan temporalmente con el mismo tipo de break
+ * de otro empleado. En modo masivo, solo compara dentro de la misma área.
+ * Se invoca post-overrides para detectar solapamientos introducidos manualmente.
+ */
+export function annotateOverlaps(
+  scheduled: ScheduledEmployee[],
+  mode: ScheduleMode,
+): ScheduledEmployee[] {
+  return scheduled.map(emp => {
+    let changed = false;
+    const breaks = emp.breaks.map(brk => {
+      const hasOverlap = wouldBreakOverlap(
+        scheduled, mode, emp.id, brk.type, brk.start, brk.duration,
+      );
+      if (!hasOverlap) return brk;
+      changed = true;
+      return { ...brk, overlap: true };
+    });
+
+    if (!changed) return emp;
+    return { ...emp, breaks, hasOverlap: true };
+  });
+}
+
 /**
  * Punto de entrada unificado según el modo.
  */
@@ -273,7 +340,8 @@ export function applySchedule(
   employees: Employee[],
   mode: ScheduleMode,
 ): ScheduledEmployee[] {
-  return mode === 'mass'
+  const base = mode === 'mass'
     ? applyScheduleWithOverridesMass(employees)
     : applyScheduleWithOverrides(employees);
+  return annotateOverlaps(base, mode);
 }

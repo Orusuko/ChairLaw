@@ -1,0 +1,64 @@
+@media print {
+  .no-screenshot,
+  .left-panel,
+  .btn-print-bottom,
+  .print-footer,
+  .schedule-block-head .export-btns {
+    display: none !important;
+  }
+
+  .app-header .header-stats {
+    display: none !important;
+  }
+
+  .app-body {
+    grid-template-columns: 1fr;
+  }
+
+  .right-panel,
+  .capture-wide,
+  html, body, #root {
+    background: #fff !important;
+  }
+
+  .app { background: #fff; }
+
+  .app-header {
+    background: #f5f5f5 !important;
+    border-color: #ccc;
+  }
+
+  .block-title,
+  .header-title { color: #111 !important; }
+
+  .header-sub   { color: #666 !important; }
+
+  .alert-bar,
+  .table-outer,
+  .gui-td {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Mostrar toda la tabla en impresiÃ³n (sin recorte de scroll) */
+  .table-body-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .timeline-canvas-wrap { overflow: visible; }
+}
+
+/* Clase aplicada durante la captura PNG para expandir la tabla */
+.capturing-export .table-body-scroll {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.capturing-export.table-outer,
+.capturing-export {
+  width: max-content !important;
+  min-width: 900px;
+  max-width: none !important;
+}
+
