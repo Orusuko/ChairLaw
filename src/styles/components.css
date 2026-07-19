@@ -127,9 +127,24 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--text1);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 .emp-name--conflict { color: var(--red); }
 .emp-name--overlap  { color: var(--amber); }
+
+.emp-badge-hours {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(224, 154, 48, 0.18);
+  color: var(--amber, #e09a30);
+}
 
 .emp-remove {
   width: 22px;
@@ -300,11 +315,11 @@
 /* â”€ ALINEACIÃ“N CORREGIDA: misma padding horizontal en header y body â”€ */
 .table-head-grid {
   display: grid;
-  grid-template-columns: minmax(min-content, 1.2fr) 72px 72px minmax(132px, 162px) minmax(132px, 162px) minmax(132px, 162px) 68px;
+  grid-template-columns: minmax(0, 1.2fr) 72px 72px minmax(120px, 1fr) minmax(120px, 1fr) minmax(120px, 1fr) 68px;
   gap: 2px;
   background: var(--tbl-head);
   padding: 6px 10px 10px;
-  min-width: min-content;
+  min-width: 0;
 }
 
 .th-cell {
@@ -327,25 +342,36 @@
 
 .gui-table-row {
   display: grid;
-  grid-template-columns: minmax(min-content, 1.2fr) 72px 72px minmax(132px, 162px) minmax(132px, 162px) minmax(132px, 162px) 68px;
+  grid-template-columns: minmax(0, 1.2fr) 72px 72px minmax(120px, 1fr) minmax(120px, 1fr) minmax(120px, 1fr) 68px;
   gap: 2px;
   margin-bottom: 3px;
-  min-width: min-content;
+  min-width: 0;
+  align-items: stretch;
 }
 
 .gui-td {
   font-size: 11px;
-  padding: 6px 6px;
+  padding: 6px 8px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-tbl);
-  min-height: 36px;
+  min-height: 40px;
+  height: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: var(--td-justify, center);
   text-align: var(--td-text, center);
   color: var(--text1);
-  word-break: normal;
-  overflow-wrap: normal;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.gui-td-inner {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .gui-td.col-0 {
@@ -353,6 +379,8 @@
   --td-text: left;
   font-weight: 700;
   white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
 }
 .gui-td.col-1, .gui-td.col-2 {
   font-family: var(--font-mono);
@@ -361,9 +389,9 @@
 }
 .gui-td.col-3, .gui-td.col-4, .gui-td.col-5 {
   font-size: 11px;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  white-space: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .gui-td.col-6 { font-weight: 700; white-space: nowrap; }
 
@@ -673,6 +701,17 @@
   align-items: center;
   justify-content: space-between;
 }
+
+.alert-bar--info {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: #3b82f6;
+  color: #93c5fd;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
 .alert-close {
   background: none;
   border: none;
@@ -883,13 +922,14 @@
    Tabla masivo: 8 columnas
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .table-head-grid.mass-mode {
-  grid-template-columns: minmax(min-content, 0.85fr) minmax(min-content, 1fr) 70px 70px minmax(132px, 148px) minmax(132px, 148px) minmax(132px, 148px) 62px;
+  grid-template-columns: 88px minmax(0, 1.15fr) 68px 68px minmax(100px, 1fr) minmax(100px, 1fr) minmax(100px, 1fr) 56px;
 }
 .gui-table-row.mass-mode {
-  grid-template-columns: minmax(min-content, 0.85fr) minmax(min-content, 1fr) 70px 70px minmax(132px, 148px) minmax(132px, 148px) minmax(132px, 148px) 62px;
+  grid-template-columns: 88px minmax(0, 1.15fr) 68px 68px minmax(100px, 1fr) minmax(100px, 1fr) minmax(100px, 1fr) 56px;
+  align-items: stretch;
 }
 
-/* Modo masivo: col-1 es empleado (no hora) */
+/* Modo masivo: col-1 es empleado (centrado) */
 .table-head-grid.mass-mode .th-c1 {
   --th-justify: flex-start;
   font-family: var(--font-sans);
@@ -908,6 +948,8 @@
   font-weight: 700;
   justify-content: flex-start;
   white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
 }
 .gui-table-row.mass-mode .gui-td.col-2,
 .gui-table-row.mass-mode .gui-td.col-3 {
@@ -918,9 +960,9 @@
 .gui-table-row.mass-mode .gui-td.col-4,
 .gui-table-row.mass-mode .gui-td.col-5,
 .gui-table-row.mass-mode .gui-td.col-6 {
-  overflow-wrap: break-word;
-  word-break: break-word;
-  white-space: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .gui-table-row.mass-mode .gui-td.col-7 {
   white-space: nowrap;
@@ -1001,5 +1043,350 @@
 @media (max-width: 640px) {
   .mode-selector { width: 100%; }
   .mode-btn { flex: 1; text-align: center; }
+}
+
+/* ─── Panel de importación VIP ─────────────────────────────────────────── */
+.btn-import-trigger {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--blue);
+  background: rgba(74, 158, 255, 0.08);
+  border: 1.5px dashed rgba(74, 158, 255, 0.4);
+  border-radius: var(--radius, 8px);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn-import-trigger:hover {
+  background: rgba(74, 158, 255, 0.15);
+  border-color: var(--blue);
+}
+
+/* ── Modal backdrop ─────────────────────────────────────────────────────── */
+.import-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 450;
+}
+
+/* ── Panel como modal flotante centrado ─────────────────────────────────── */
+.import-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 451;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(85vh, 700px);
+  overflow-y: auto;
+  background: var(--surf, #1e2235);
+  border: 1px solid var(--border, rgba(255,255,255,0.08));
+  border-radius: var(--radius-lg, 12px);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.import-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.import-panel__title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  margin: 0;
+}
+.import-panel__close {
+  background: none;
+  border: none;
+  color: var(--text-muted, #8899aa);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.12s;
+}
+.import-panel__close:hover { background: rgba(255,255,255,0.06); }
+
+.import-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.import-mode-tabs {
+  display: flex;
+  gap: 6px;
+}
+.import-tab {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1.5px solid var(--border, rgba(255,255,255,0.1));
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted, #8899aa);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.import-tab--active {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+
+.import-label {
+  font-size: 11px;
+  color: var(--text-muted, #8899aa);
+  display: block;
+  margin-bottom: 4px;
+}
+.import-file-input {
+  width: 100%;
+  font-size: 11px;
+  color: var(--text-muted, #8899aa);
+  margin-bottom: 6px;
+}
+.import-textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  background: var(--bg, #13172a);
+  color: var(--text);
+  border: 1px solid var(--border, rgba(255,255,255,0.1));
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 11px;
+  font-family: monospace;
+  box-sizing: border-box;
+}
+
+.import-error {
+  color: var(--danger, #ff5252);
+  font-size: 11px;
+  background: rgba(255,82,82,0.08);
+  border: 1px solid rgba(255,82,82,0.25);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 0;
+}
+
+.import-parsed-info {
+  background: rgba(74,158,255,0.06);
+  border: 1px solid rgba(74,158,255,0.18);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 11px;
+  color: var(--text);
+}
+.import-parsed-info p { margin: 0 0 4px; }
+.import-parsed-count {
+  color: var(--text-muted, #8899aa);
+}
+
+.import-select {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 11px;
+  background: var(--bg, #13172a);
+  color: var(--text);
+  border: 1px solid var(--border, rgba(255,255,255,0.1));
+  border-radius: 6px;
+  margin-top: 4px;
+}
+
+.import-warnings {
+  font-size: 11px;
+  color: var(--text-muted, #8899aa);
+  margin-top: 6px;
+}
+.import-warnings summary {
+  cursor: pointer;
+  color: var(--warn, #ffb347);
+}
+.import-warnings ul {
+  margin: 6px 0 0 12px;
+  padding: 0;
+  line-height: 1.5;
+}
+
+.import-result {
+  background: rgba(72,199,142,0.08);
+  border: 1px solid rgba(72,199,142,0.25);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text);
+}
+.import-result p { margin: 0 0 4px; }
+
+.import-panel__footer {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-imp {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn-imp:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-imp--parse  { background: rgba(74,158,255,0.2); color: var(--blue); }
+.btn-imp--import { background: var(--blue); color: #fff; }
+.btn-imp--reset  { background: rgba(72,199,142,0.2); color: #48c78e; }
+.btn-imp--cancel { background: rgba(255,255,255,0.06); color: var(--text-muted, #8899aa); }
+.btn-imp:not(:disabled):hover { opacity: 0.8; }
+
+/* Spinner PDF */
+.import-spinner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted, #8899aa);
+  padding: 6px 0;
+}
+.import-spinner__dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(74,158,255,0.2);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: import-spin 0.7s linear infinite;
+}
+@keyframes import-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Checkbox reemplazar */
+.import-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--text-muted, #8899aa);
+  cursor: pointer;
+  margin-top: 6px;
+  user-select: none;
+}
+.import-checkbox-label input[type="checkbox"] {
+  accent-color: var(--blue);
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+}
+
+/* ── Filtro de áreas (chips) ─────────────────────────────────────────────── */
+.import-area-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.import-area-filter__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.import-area-count {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--blue, #5896f8);
+  background: rgba(88,150,248,0.12);
+  border-radius: 8px;
+  padding: 1px 7px;
+  margin-left: 6px;
+}
+.import-area-toggle-all {
+  font-size: 10px;
+  background: none;
+  border: 1px solid var(--border, rgba(255,255,255,0.12));
+  border-radius: 6px;
+  color: var(--text-muted, #8899aa);
+  padding: 2px 8px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.import-area-toggle-all:hover {
+  color: var(--text, #e2e8f0);
+  border-color: var(--text-muted, #8899aa);
+}
+.import-area-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.import-area-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  user-select: none;
+  border: 1.5px solid var(--border, rgba(255,255,255,0.12));
+  background: transparent;
+  color: var(--text-muted, #8899aa);
+  transition: all 0.15s;
+}
+.import-area-chip--on {
+  background: rgba(88,150,248,0.15);
+  border-color: var(--blue, #5896f8);
+  color: var(--blue, #5896f8);
+}
+.import-area-chip:hover {
+  border-color: var(--blue, #5896f8);
+  color: var(--text, #e2e8f0);
+}
+.import-area-chip__input {
+  display: none;
+}
+.import-area-chip__count {
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.75;
+  background: rgba(255,255,255,0.08);
+  border-radius: 8px;
+  padding: 0 5px;
+  min-width: 14px;
+  text-align: center;
+}
+.import-area-chip--on .import-area-chip__count {
+  background: rgba(88,150,248,0.2);
+}
+
+/* ── Separadores de import panel body ────────────────────────────────────── */
+.import-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  overflow-y: auto;
+}
+.import-input-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 

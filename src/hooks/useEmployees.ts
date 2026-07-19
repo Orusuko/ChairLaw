@@ -3,6 +3,8 @@ import type { Employee, BreakType, ScheduleMode } from '../types';
 import { normalizeArea } from '../areas';
 import { validateEmployeeData } from '../utils/validateEmployee';
 import { useHistory } from './useHistory';
+import type { VipHorario, ImportResult } from '../import/types';
+import { mapToEmployees } from '../import/mapToEmployees';
 
 export interface EmployeeFormData {
   name: string;
@@ -80,12 +82,20 @@ export function useEmployees() {
               exit: data.exit,
               area: mode === 'mass' ? normalizeArea(data.area) : e.area,
               breakOverrides: {},
+              needsHours: false,
             }
           : e,
       ),
     );
     setEditingId(null);
     return null;
+  }
+
+  /** Precarga desde CinemaQuote (nombres listos; horas pendientes). */
+  function seedFromCinemaQuote(list: Employee[], replace = true) {
+    if (list.length === 0) return;
+    if (replace) setEmployees(() => list);
+    else setEmployees(prev => [...prev, ...list]);
   }
 
   function setBreakOverride(empId: string, type: BreakType, startMin: number) {
@@ -104,6 +114,32 @@ export function useEmployees() {
         e.id === empId ? { ...e, breakOverrides: {} } : e,
       ),
     );
+  }
+
+  /**
+   * Importa empleados desde un VipHorario para la fecha indicada.
+   * @param replace      true → reemplaza la lista completa; false (default) → agrega omitiendo duplicados
+   * @param allowedAreas Si se especifica, solo importa empleados con esas áreas
+   */
+  function importEmployees(
+    horario: VipHorario,
+    fecha?: string,
+    options: { replace?: boolean; allowedAreas?: string[] } = {},
+  ): ImportResult {
+    const { employees: newEmps, result } = mapToEmployees(
+      horario,
+      fecha,
+      options.replace ? [] : employees,
+      options.allowedAreas,
+    );
+    if (newEmps.length > 0) {
+      if (options.replace) {
+        setEmployees(() => newEmps);
+      } else {
+        setEmployees(prev => [...prev, ...newEmps]);
+      }
+    }
+    return result;
   }
 
   function duplicateEmployee(id: string) {
@@ -130,9 +166,11 @@ export function useEmployees() {
     startEdit,
     cancelEdit,
     saveEdit,
+    seedFromCinemaQuote,
     setBreakOverride,
     clearBreakOverrides,
     duplicateEmployee,
+    importEmployees,
     undo,
     redo,
     canUndo,

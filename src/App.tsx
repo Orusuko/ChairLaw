@@ -10,7 +10,9 @@ import { EmployeeForm } from './components/EmployeeForm';
 import { EmployeeList } from './components/EmployeeList';
 import { ScheduleTable } from './components/ScheduleTable';
 import { Timeline } from './components/Timeline';
+import { ImportSchedulePanel } from './components/ImportSchedulePanel';
 import { buildCsv, downloadBlob, timestampForFile, exportPngExpanded } from './utils/export';
+import { consumirSeedCinemaQuote, seedToEmployees } from './import/cinemaquoteSeed';
 // Estilos importados desde main.tsx → styles/index.css
 
 export default function App() {
@@ -20,8 +22,9 @@ export default function App() {
     employees, editingId,
     addEmployee, removeEmployee, nudgeOffset,
     startEdit, cancelEdit, saveEdit,
+    seedFromCinemaQuote,
     setBreakOverride, clearBreakOverrides,
-    duplicateEmployee, undo, redo, canUndo, canRedo,
+    duplicateEmployee, importEmployees, undo, redo, canUndo, canRedo,
   } = useEmployees();
 
   const isMass = scheduleMode === 'mass';
@@ -30,6 +33,7 @@ export default function App() {
   const overlaps   = scheduled.filter(e => e.hasOverlap);
   const withBreaks = scheduled.filter(e => e.breaks.length > 0).length;
   const totalBreakMin = scheduled.reduce((s, e) => s + e.breaks.reduce((a, b) => a + b.duration, 0), 0);
+  const pendingHours = employees.filter(e => e.needsHours);
 
   const timelineHostRef = useRef<HTMLDivElement>(null);
   const [timelineInnerW, setTimelineInnerW] = useState(900);
@@ -37,6 +41,17 @@ export default function App() {
   const captureTableRef = useRef<HTMLDivElement>(null!);
   const captureCardsRef = useRef<HTMLDivElement>(null!);
   const [exportErr, setExportErr] = useState<string | null>(null);
+  const [seedInfo, setSeedInfo] = useState<{ fecha: string; area: string; n: number } | null>(null);
+
+  /* Precarga desde CinemaQuote (hash #cq_seed= o localStorage) — una sola vez al montar */
+  useEffect(() => {
+    const seed = consumirSeedCinemaQuote();
+    if (!seed) return;
+    seedFromCinemaQuote(seedToEmployees(seed), true);
+    setScheduleMode('mass');
+    setSeedInfo({ fecha: seed.fecha, area: seed.area, n: seed.empleados.length });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const tableRefs = { tableRef: captureTableRef, cardsRef: captureCardsRef };
 
@@ -121,6 +136,13 @@ export default function App() {
             />
           </div>
           <div className="left-divider" />
+          <ImportSchedulePanel
+            onImport={(horario, fecha, replace, allowedAreas) =>
+              importEmployees(horario, fecha, { replace, allowedAreas })
+            }
+            onImportComplete={() => setScheduleMode('mass')}
+          />
+          <div className="left-divider" />
           <EmployeeList
             employees={employees}
             scheduled={scheduled}
@@ -158,6 +180,18 @@ export default function App() {
               <strong>Sin área asignada:</strong>{' '}
               {missingArea.map(e => e.name).join(', ')}
               {'  ·  '}Edita cada empleado para asignarles área
+            </div>
+          )}
+
+          {seedInfo && (
+            <div className="alert-bar alert-bar--info" role="status">
+              <strong>Desde Cuotas Propinas:</strong>{' '}
+              {seedInfo.n} empleado{seedInfo.n !== 1 ? 's' : ''} · {seedInfo.area} · {seedInfo.fecha}
+              {'  ·  '}
+              {pendingHours.length > 0
+                ? `Completa entrada/salida de ${pendingHours.length} pendiente${pendingHours.length !== 1 ? 's' : ''} (✎ en cada tarjeta).`
+                : 'Todas las horas capturadas. Ya puedes revisar descansos.'}
+              <button type="button" className="alert-close" onClick={() => setSeedInfo(null)} aria-label="Cerrar">✕</button>
             </div>
           )}
 

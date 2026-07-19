@@ -4,12 +4,16 @@ export type ScheduleMode = 'individual' | 'mass';
 export interface Employee {
   id: string;
   name: string;
-  entry: string;   // "HH:MM"
-  exit: string;    // "HH:MM"
+  entry: string;   // "HH:MM" (vacío si needsHours)
+  exit: string;    // "HH:MM" (vacío si needsHours)
   offset: number;  // minutos de retraso manual (-60 a +120)
   area?: string;   // obligatorio en modo masivo
   /** Override manual de inicio (minutos desde medianoche) por tipo de break. null = usar algoritmo */
   breakOverrides?: Partial<Record<BreakType, number>>;
+  /** ID externo del sistema VIP (PS + fecha). Presente solo en empleados importados. */
+  externalId?: string;
+  /** Precargado desde CinemaQuote: falta capturar entrada/salida. */
+  needsHours?: boolean;
 }
 
 export interface BreakSlot {

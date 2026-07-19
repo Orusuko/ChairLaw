@@ -83,7 +83,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(({ scheduled, ref
                       est,
                     ].filter(Boolean).join(' ')}
                   >
-                    {cell}
+                    <span className="gui-td-inner">{cell}</span>
                   </div>
                 );
               })}

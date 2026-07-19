@@ -336,12 +336,33 @@ export function annotateOverlaps(
 /**
  * Punto de entrada unificado según el modo.
  */
+function hasValidShift(emp: Employee): boolean {
+  if (emp.needsHours) return false;
+  if (!emp.entry || !emp.exit) return false;
+  const [, , hours] = shiftBounds(emp.entry, emp.exit);
+  return hours > 0;
+}
+
 export function applySchedule(
   employees: Employee[],
   mode: ScheduleMode,
 ): ScheduledEmployee[] {
+  const listos = employees.filter(hasValidShift);
+  const pendientes = employees.filter(e => !hasValidShift(e));
+
   const base = mode === 'mass'
-    ? applyScheduleWithOverridesMass(employees)
-    : applyScheduleWithOverrides(employees);
-  return annotateOverlaps(base, mode);
+    ? applyScheduleWithOverridesMass(listos)
+    : applyScheduleWithOverrides(listos);
+
+  const porId = new Map(base.map(e => [e.id, e]));
+  const pendientesProg: ScheduledEmployee[] = pendientes.map(e => ({
+    ...e,
+    breaks: [],
+    shiftHours: 0,
+    hasConflict: false,
+  }));
+
+  /* Conservar orden original de la lista */
+  const merged = employees.map(e => porId.get(e.id) ?? pendientesProg.find(p => p.id === e.id)!);
+  return annotateOverlaps(merged.filter(Boolean), mode);
 }

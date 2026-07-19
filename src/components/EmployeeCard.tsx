@@ -48,6 +48,9 @@ export function EmployeeCard({
           <div className="emp-card-row0">
             <span className={`emp-name${conflict ? ' emp-name--conflict' : overlap ? ' emp-name--overlap' : ''}`}>
               {emp.name.length > 22 ? emp.name.slice(0, 21) + '…' : emp.name}
+              {emp.needsHours && (
+                <span className="emp-badge-hours" title="Captura entrada y salida">Falta horario</span>
+              )}
             </span>
             <div className="emp-card-actions">
               <button
