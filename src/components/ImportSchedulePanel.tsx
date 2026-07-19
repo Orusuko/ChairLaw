@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { AREAS } from '../areas';
 import type { VipHorario, ImportResult, ParseResult } from '../import/types';
 import { extractPdfFragments } from '../import/extractPdfText';
-import { parseVipFragments }   from '../import/parseVipFragments';
+import { parseVipPdf }         from '../import/parseVipPdf';
 import { parseVipJson }        from '../import/parseVipJson';
 import { parseVipText }        from '../import/parseVipText';
 
@@ -23,7 +23,7 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
   const [parsed, setParsed]         = useState<VipHorario | null>(null);
   const [fecha, setFecha]           = useState('');
   const [replace, setReplace]       = useState(false);
-  const [selAreas, setSelAreas]     = useState<string[]>([...ALL_AREAS]);
+  const [selAreas, setSelAreas]     = useState<string[]>([]);
   const [status, setStatus]         = useState<Status>('idle');
   const [error, setError]           = useState<string | null>(null);
   const [result, setResult]         = useState<ImportResult | null>(null);
@@ -32,7 +32,7 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
   function reset() {
     setRaw(''); setParsed(null); setFecha('');
     setStatus('idle'); setError(null); setResult(null);
-    setSelAreas([...ALL_AREAS]); setReplace(false);
+    setSelAreas([]); setReplace(false);
     if (fileRef.current) fileRef.current.value = '';
   }
 
@@ -44,11 +44,8 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
     }
     setParsed(res.horario);
     setFecha(res.horario.dates[0] ?? res.horario.period_start ?? '');
-
-    // Pre-seleccionar solo las áreas que realmente aparecen en el horario
-    const areasPresentes = [...new Set(res.horario.shifts.map(s => s.area))];
-    setSelAreas(areasPresentes.filter(a => ALL_AREAS.includes(a)));
-
+    // Opt-in: ninguna área seleccionada al inicio (rojo → usuario marca en verde)
+    setSelAreas([]);
     setStatus('parsed');
   }
 
@@ -59,7 +56,7 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
     setStatus('loading');
     try {
       const fragments = await extractPdfFragments(file);
-      applyParseResult(parseVipFragments(fragments));
+      applyParseResult(parseVipPdf(fragments));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(`Error al leer el PDF: ${msg}`);
@@ -93,9 +90,8 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
   }
 
   function handleImport() {
-    if (!parsed) return;
-    const areas = selAreas.length < ALL_AREAS.length ? selAreas : undefined;
-    const res = onImport(parsed, fecha, replace, areas);
+    if (!parsed || selAreas.length === 0) return;
+    const res = onImport(parsed, fecha, replace, selAreas);
     setResult(res);
     setStatus('done');
     if (res.imported > 0) onImportComplete?.();
@@ -107,8 +103,10 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
     );
   }
 
-  function toggleAll() {
-    setSelAreas(prev => prev.length === ALL_AREAS.length ? [] : [...ALL_AREAS]);
+  function toggleAll(available: string[]) {
+    setSelAreas(prev =>
+      available.every(a => prev.includes(a)) ? [] : [...available],
+    );
   }
 
   if (!open) {
@@ -306,7 +304,8 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
                     <div className="import-area-filter">
                       <div className="import-area-filter__head">
                         <span className="import-label" style={{ margin: 0 }}>
-                          Áreas a importar
+                          Elige áreas
+                          <span className="import-area-hint">rojo = no · verde = sí</span>
                           <span className="import-area-count">
                             {countForFecha} empleado{countForFecha !== 1 ? 's' : ''}
                           </span>
@@ -314,9 +313,9 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
                         <button
                           type="button"
                           className="import-area-toggle-all"
-                          onClick={toggleAll}
+                          onClick={() => toggleAll(areasEnFecha)}
                         >
-                          {selAreas.length === areasEnFecha.length ? 'Ninguna' : 'Todas'}
+                          {areasEnFecha.every(a => selAreas.includes(a)) ? 'Ninguna' : 'Todas'}
                         </button>
                       </div>
                       <div className="import-area-grid">
@@ -326,7 +325,7 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
                           return (
                             <label
                               key={area}
-                              className={`import-area-chip${checked ? ' import-area-chip--on' : ''}`}
+                              className={`import-area-chip${checked ? ' import-area-chip--on' : ' import-area-chip--off'}`}
                             >
                               <input
                                 type="checkbox"
@@ -398,7 +397,10 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
               disabled={!fecha || selAreas.length === 0}
               onClick={handleImport}
             >
-              Generar descansos{selAreas.length < ALL_AREAS.length ? ` (${selAreas.join(', ')})` : ''}
+              Generar descansos
+              {selAreas.length > 0 && selAreas.length < areasEnFecha.length
+                ? ` (${selAreas.length} área${selAreas.length !== 1 ? 's' : ''})`
+                : ''}
             </button>
           )}
           {status === 'done' && (

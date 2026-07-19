@@ -6,6 +6,8 @@
 export { parseVipText }      from './parseVipText';
 export { parseVipJson }      from './parseVipJson';
 export { parseVipFragments } from './parseVipFragments';
+export { parseVipDailyFragments, isDailyHorario } from './parseVipDailyFragments';
+export { parseVipPdf }       from './parseVipPdf';
 export { mapToEmployees }    from './mapToEmployees';
 export { amPmTo24h, parseTimeRange } from './timeParse';
 export { mapArea }           from './areaMap';

@@ -1305,11 +1305,18 @@
   justify-content: space-between;
   gap: 8px;
 }
+.import-area-hint {
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--text-muted, #8899aa);
+  margin-left: 6px;
+  opacity: 0.85;
+}
 .import-area-count {
   font-size: 10px;
   font-weight: 500;
-  color: var(--blue, #5896f8);
-  background: rgba(88,150,248,0.12);
+  color: #3dba7a;
+  background: rgba(61,186,122,0.12);
   border-radius: 8px;
   padding: 1px 7px;
   margin-left: 6px;
@@ -1345,19 +1352,28 @@
   letter-spacing: 0.03em;
   cursor: pointer;
   user-select: none;
-  border: 1.5px solid var(--border, rgba(255,255,255,0.12));
-  background: transparent;
-  color: var(--text-muted, #8899aa);
+  border: 1.5px solid transparent;
   transition: all 0.15s;
 }
-.import-area-chip--on {
-  background: rgba(88,150,248,0.15);
-  border-color: var(--blue, #5896f8);
-  color: var(--blue, #5896f8);
+/* Rojo = no seleccionado (no se importa) */
+.import-area-chip--off {
+  background: rgba(220, 70, 70, 0.14);
+  border-color: rgba(220, 70, 70, 0.55);
+  color: #e86a6a;
 }
-.import-area-chip:hover {
-  border-color: var(--blue, #5896f8);
-  color: var(--text, #e2e8f0);
+.import-area-chip--off:hover {
+  background: rgba(220, 70, 70, 0.22);
+  border-color: #e86a6a;
+}
+/* Verde = seleccionado (sí se importa) */
+.import-area-chip--on {
+  background: rgba(61, 186, 122, 0.16);
+  border-color: rgba(61, 186, 122, 0.65);
+  color: #3dba7a;
+}
+.import-area-chip--on:hover {
+  background: rgba(61, 186, 122, 0.26);
+  border-color: #3dba7a;
 }
 .import-area-chip__input {
   display: none;
@@ -1365,15 +1381,18 @@
 .import-area-chip__count {
   font-size: 9px;
   font-weight: 700;
-  opacity: 0.75;
-  background: rgba(255,255,255,0.08);
+  opacity: 0.85;
+  background: rgba(255,255,255,0.1);
   border-radius: 8px;
   padding: 0 5px;
   min-width: 14px;
   text-align: center;
 }
+.import-area-chip--off .import-area-chip__count {
+  background: rgba(220, 70, 70, 0.2);
+}
 .import-area-chip--on .import-area-chip__count {
-  background: rgba(88,150,248,0.2);
+  background: rgba(61, 186, 122, 0.25);
 }
 
 /* ── Separadores de import panel body ────────────────────────────────────── */

@@ -19,12 +19,15 @@ export function amPmTo24h(raw: string): string {
 }
 
 /**
- * Extrae entry y exit de una cadena tipo "08:30 AM - 04:30 PM".
+ * Extrae entry y exit de una cadena tipo:
+ *   "08:30 AM - 04:30 PM"  (semanal, con guion)
+ *   "07:00 AM 02:00 PM"    (diario, sin guion)
+ * También tolera texto pegado después (ej. "07:00 AM 02:00 PM LIMPIEZA").
  * Retorna null si no puede parsear.
  */
 export function parseTimeRange(raw: string): { entry: string; exit: string } | null {
   const m = raw.trim().match(
-    /(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/i,
+    /(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–]?\s+(\d{1,2}:\d{2}\s*(?:AM|PM))/i,
   );
   if (!m) return null;
   try {
