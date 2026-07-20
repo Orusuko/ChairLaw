@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AREAS } from '../areas';
 import type { VipHorario, ImportResult, ParseResult } from '../import/types';
 import { extractPdfFragments } from '../import/extractPdfText';
@@ -109,20 +110,6 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
     );
   }
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        className="btn-import-trigger"
-        onClick={() => setOpen(true)}
-        aria-label="Importar horarios desde PDF"
-        title="Importar horario C. VIP"
-      >
-        ↑ Importar VIP
-      </button>
-    );
-  }
-
   // Áreas disponibles en la fecha seleccionada
   const areasEnFecha = parsed
     ? [...new Set(parsed.shifts.filter(s => s.fecha === fecha).map(s => s.area))]
@@ -134,12 +121,19 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
     ? parsed.shifts.filter(s => s.fecha === fecha && selAreas.includes(s.area)).length
     : 0;
 
-  return (
+  function closeModal() {
+    reset();
+    setOpen(false);
+  }
+
+  // Portal a body: evita que backdrop-filter/transform del left-panel
+  // (Y2K, Glass, etc.) rompan position:fixed y descentren el modal.
+  const modal = open ? createPortal(
     <>
       <div
         className="import-backdrop"
         aria-hidden="true"
-        onClick={() => { reset(); setOpen(false); }}
+        onClick={closeModal}
       />
       <div className="import-panel" role="dialog" aria-modal="true" aria-label="Importar horario VIP">
 
@@ -149,7 +143,7 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
           <button
             type="button"
             className="import-panel__close"
-            onClick={() => { reset(); setOpen(false); }}
+            onClick={closeModal}
             aria-label="Cerrar"
           >✕</button>
         </div>
@@ -411,12 +405,29 @@ export function ImportSchedulePanel({ onImport, onImportComplete }: Props) {
           <button
             type="button"
             className="btn-imp btn-imp--cancel"
-            onClick={() => { reset(); setOpen(false); }}
+            onClick={closeModal}
           >
             Cerrar
           </button>
         </div>
       </div>
+    </>,
+    document.body,
+  ) : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        className="btn-import-trigger"
+        onClick={() => setOpen(true)}
+        aria-label="Importar horarios desde PDF"
+        title="Importar horario C. VIP"
+        aria-expanded={open}
+      >
+        ↑ Importar VIP
+      </button>
+      {modal}
     </>
   );
 }

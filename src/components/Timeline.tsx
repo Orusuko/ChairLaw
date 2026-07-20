@@ -9,7 +9,14 @@ interface DragState {
   type: BreakType;
   duration: number;
   origStart: number;
+  /** Coordenada X al pointerdown (para distinguir tap vs drag en móvil) */
+  startClientX: number;
+  /** true si el dedo se movió más del umbral */
+  moved: boolean;
 }
+
+/** px de movimiento antes de considerar drag (evita "Fuera del turno" por micro-toques) */
+const MOBILE_DRAG_THRESHOLD_PX = 14;
 
 interface Ghost {
   empId: string;
@@ -106,8 +113,27 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
   const totalH = PAD_TOP + scheduled.length * ROW_H + AXIS_H;
 
   const tickStart = Math.ceil(minT / 60) * 60;
+  // En móvil, espaciar etiquetas para que no se solapen (rango ~8–16 h en pantalla estrecha)
+  const pxPerHour = TL_W / Math.max(range / 60, 1);
+  const labelStepMin = !isMobile ? 60
+    : pxPerHour < 22 ? 180
+    : pxPerHour < 36 ? 120
+    : 60;
   const ticks: number[] = [];
   for (let t = tickStart; t <= maxT; t += 60) ticks.push(t);
+  const labelTicks = ticks.filter(t => (t - tickStart) % labelStepMin === 0);
+
+  function openMobileSheet(d: DragState) {
+    const emp = scheduled.find(emp => emp.id === d.empId);
+    if (!emp) return;
+    setMobileAdjust({
+      empId: d.empId,
+      type: d.type,
+      empName: emp.name,
+      current: d.origStart,
+      duration: d.duration,
+    });
+  }
 
   function isInShift(empId: string, type: BreakType, newStart: number): boolean {
     const emp = scheduled.find(e => e.id === empId);
@@ -125,11 +151,14 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     lockHostScroll(true);
+    setDropHint(null);
     dragRef.current = {
       empId: emp.id,
       type: brk.type,
       duration: brk.duration,
       origStart: brk.start,
+      startClientX: e.clientX,
+      moved: false,
     };
   }
 
@@ -137,6 +166,12 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
     const d = dragRef.current;
     if (!d) return;
     e.preventDefault();
+
+    const dist = Math.abs(e.clientX - d.startClientX);
+    if (isMobile && !d.moved && dist < MOBILE_DRAG_THRESHOLD_PX) {
+      return; // aún es un tap — no crear ghost ni intentar drop
+    }
+    d.moved = true;
 
     const svgEl = svgRef.current;
     if (!svgEl) return;
@@ -156,18 +191,9 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
     lockHostScroll(false);
     if (!d) { setGhost(null); return; }
 
-    // Móvil: tap sin movimiento → sheet ±5
-    if (isMobile && !ghost) {
-      const emp = scheduled.find(emp => emp.id === d.empId);
-      if (emp) {
-        setMobileAdjust({
-          empId: d.empId,
-          type: d.type,
-          empName: emp.name,
-          current: d.origStart,
-          duration: d.duration,
-        });
-      }
+    // Móvil: tap (o micro-movimiento) → controles ±5 (forma fiable de ajustar)
+    if (isMobile && !d.moved) {
+      openMobileSheet(d);
       setGhost(null);
       return;
     }
@@ -180,6 +206,10 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
       const snapped = snapToGrid(rawMin - d.duration / 2);
       if (isInShift(d.empId, d.type, snapped)) {
         onBreakOverride(d.empId, d.type, snapped);
+      } else if (isMobile) {
+        // Drag fallido en móvil: abrir sheet en lugar de solo el error
+        openMobileSheet(d);
+        setDropHint('Usa ±5 min para ajustar con precisión');
       } else {
         setDropHint('Fuera del turno — no se guardó');
       }
@@ -193,8 +223,9 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
     if (isInShift(mobileAdjust.empId, mobileAdjust.type, newStart)) {
       onBreakOverride(mobileAdjust.empId, mobileAdjust.type, newStart);
       setMobileAdjust(prev => prev ? { ...prev, current: newStart } : null);
+      setDropHint(null);
     } else {
-      setDropHint('Fuera del turno — no se guardó');
+      setDropHint('Límite del turno o del orden de descansos');
     }
   }
 
@@ -208,7 +239,7 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
         width={dx + LABEL_W + TL_W + MARGIN}
         height={totalH}
         className="timeline-svg"
-        style={{ display: 'block', minWidth: dx + LABEL_W + TL_W, touchAction: ghost ? 'none' : 'pan-x' }}
+        style={{ display: 'block', minWidth: dx + LABEL_W + TL_W, touchAction: ghost ? 'none' : 'manipulation' }}
         role="img"
         aria-label="Timeline de descansos"
         onPointerMove={handlePointerMove}
@@ -231,7 +262,7 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
           />
         ))}
 
-        {ticks.map(t => (
+        {labelTicks.map(t => (
           <g key={`a${t}`}>
             <line
               x1={toX(t)} y1={PAD_TOP + scheduled.length * ROW_H}
@@ -424,6 +455,7 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
               +5 min
             </button>
           </div>
+          <p className="tl-ma-hint">En teléfono: toca un descanso y usa ±5 min</p>
         </div>
       )}
     </div>

@@ -304,6 +304,9 @@
   overflow-y: hidden;
   max-width: 100%;
   align-self: start;
+  /* Scrollbar siempre visible y legible (temas claros/oscuros) */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, var(--text2)) var(--scrollbar-track, var(--border));
 }
 
 .table-accent-top, .table-accent-bot {
@@ -315,11 +318,12 @@
 /* â”€ ALINEACIÃ“N CORREGIDA: misma padding horizontal en header y body â”€ */
 .table-head-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) 72px 72px minmax(120px, 1fr) minmax(120px, 1fr) minmax(120px, 1fr) 68px;
+  /* min-width fuerza overflow-x; cols de hora no se aplastan a "11:30…" */
+  grid-template-columns: minmax(140px, 1.2fr) minmax(92px, auto) minmax(92px, auto) minmax(130px, 1fr) minmax(130px, 1fr) minmax(130px, 1fr) 72px;
   gap: 2px;
   background: var(--tbl-head);
   padding: 6px 10px 10px;
-  min-width: 0;
+  min-width: 900px;
 }
 
 .th-cell {
@@ -342,10 +346,10 @@
 
 .gui-table-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) 72px 72px minmax(120px, 1fr) minmax(120px, 1fr) minmax(120px, 1fr) 68px;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(92px, auto) minmax(92px, auto) minmax(130px, 1fr) minmax(130px, 1fr) minmax(130px, 1fr) 72px;
   gap: 2px;
   margin-bottom: 3px;
-  min-width: 0;
+  min-width: 900px;
   align-items: stretch;
 }
 
@@ -503,18 +507,45 @@
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-/* â”€â”€â”€ Scrollbars â”€â”€â”€ */
+/* â”€â”€â”€ Scrollbars (incl. .table-outer = scroll horizontal) â”€â”€â”€ */
+.left-list-scroll,
+.table-body-scroll,
+.timeline-host {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, var(--text2)) var(--scrollbar-track, var(--border));
+}
+
 .left-list-scroll::-webkit-scrollbar,
 .table-body-scroll::-webkit-scrollbar,
+.table-outer::-webkit-scrollbar,
 .timeline-host::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
+}
+.left-list-scroll::-webkit-scrollbar-track,
+.table-body-scroll::-webkit-scrollbar-track,
+.table-outer::-webkit-scrollbar-track,
+.timeline-host::-webkit-scrollbar-track {
+  background: var(--scrollbar-track, color-mix(in srgb, var(--border) 80%, transparent));
+  border-radius: 5px;
 }
 .left-list-scroll::-webkit-scrollbar-thumb,
 .table-body-scroll::-webkit-scrollbar-thumb,
+.table-outer::-webkit-scrollbar-thumb,
 .timeline-host::-webkit-scrollbar-thumb {
-  background: var(--raised);
-  border-radius: 3px;
+  /* Antes: var(--raised) → invisible en temas claros (candy, pastel, glass…) */
+  background: var(--scrollbar-thumb, color-mix(in srgb, var(--text2) 75%, var(--blue) 25%));
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.left-list-scroll::-webkit-scrollbar-thumb:hover,
+.table-body-scroll::-webkit-scrollbar-thumb:hover,
+.table-outer::-webkit-scrollbar-thumb:hover,
+.timeline-host::-webkit-scrollbar-thumb:hover {
+  background: var(--blue);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -896,6 +927,13 @@
   gap: 8px;
 }
 
+.tl-ma-hint {
+  margin: 0;
+  font-size: 10px;
+  color: var(--text3);
+  text-align: center;
+}
+
 .tl-ma-btn {
   flex: 1;
   min-height: 44px;
@@ -952,10 +990,12 @@
    Tabla masivo: 8 columnas
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .table-head-grid.mass-mode {
-  grid-template-columns: 88px minmax(0, 1.15fr) 68px 68px minmax(100px, 1fr) minmax(100px, 1fr) minmax(100px, 1fr) 56px;
+  grid-template-columns: 96px minmax(140px, 1.15fr) minmax(92px, auto) minmax(92px, auto) minmax(120px, 1fr) minmax(120px, 1fr) minmax(120px, 1fr) 64px;
+  min-width: 980px;
 }
 .gui-table-row.mass-mode {
-  grid-template-columns: 88px minmax(0, 1.15fr) 68px 68px minmax(100px, 1fr) minmax(100px, 1fr) minmax(100px, 1fr) 56px;
+  grid-template-columns: 96px minmax(140px, 1.15fr) minmax(92px, auto) minmax(92px, auto) minmax(120px, 1fr) minmax(120px, 1fr) minmax(120px, 1fr) 64px;
+  min-width: 980px;
   align-items: stretch;
 }
 
@@ -1085,21 +1125,21 @@
   border-color: var(--blue);
 }
 
-/* ── Modal backdrop ─────────────────────────────────────────────────────── */
+/* ── Modal backdrop (portal → body; z-index > theme panels) ─────────────── */
 .import-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 450;
+  z-index: 520;
 }
 
-/* ── Panel como modal flotante centrado ─────────────────────────────────── */
+/* ── Panel centrado en viewport (no dentro de .left-panel) ──────────────── */
 .import-panel {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 451;
+  z-index: 521;
   width: min(440px, calc(100vw - 32px));
   max-height: min(85vh, 700px);
   overflow-y: auto;
