@@ -9,6 +9,10 @@ __pycache__/
 *.pyo
 tsconfig.tsbuildinfo
 
+# Herramientas locales de agentes / IDE
+.agent/
+.cursor/
+
 # Horarios VIP / datos sensibles de personal (no versionar)
 Horario_Diario_*.pdf
 SA1224_*.pdf
