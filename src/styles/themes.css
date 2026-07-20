@@ -1,4 +1,4 @@
-﻿/* === Temas: variables CSS + overrides === */
+/* === Temas: variables CSS + overrides === */
 [data-theme="light"] {
   --bg:         #f0f4f8;
   --surf:       #ffffff;
@@ -425,7 +425,8 @@
     rgba(0, 0, 0, 0.07) 4px
   );
   pointer-events: none;
-  z-index: 9999;
+  /* P0-E: z-index bajo para no cubrir controles interactivos */
+  z-index: 50;
 }
 [data-theme="retro"] .header-logo {
   background: transparent;

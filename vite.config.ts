@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -13,5 +14,19 @@ export default defineConfig(({ command, mode }) => {
   return {
     base,
     plugins: [react()],
+    test: {
+      globals: false,
+      environment: 'node',
+      include: ['src/**/*.test.ts'],
+      coverage: {
+        provider: 'v8',
+        include: [
+          'src/algorithm.ts',
+          'src/import/timeParse.ts',
+          'src/import/areaMap.ts',
+          'src/import/mapToEmployees.ts',
+        ],
+      },
+    },
   };
 });

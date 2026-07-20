@@ -39,6 +39,22 @@ export function mapToEmployees(
   let imported = 0;
   let skipped  = 0;
 
+  // P2: avisar si un área tiene ≥6 empleados con la misma hora de entrada
+  const byAreaEntry = new Map<string, number>();
+  for (const s of shiftsForDate) {
+    const key = `${s.area}|${s.entry}`;
+    byAreaEntry.set(key, (byAreaEntry.get(key) ?? 0) + 1);
+  }
+  for (const [key, count] of byAreaEntry) {
+    if (count < 6) continue;
+    const [area, entry] = key.split('|');
+    warnings.push({
+      ps: '—',
+      fecha: targetDate,
+      message: `${area}: ${count} empleados a las ${entry} — puede haber solapes.`,
+    });
+  }
+
   const employees: Employee[] = [];
 
   for (const shift of shiftsForDate) {

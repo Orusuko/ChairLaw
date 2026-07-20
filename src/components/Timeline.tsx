@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
-import { shiftBounds, snapToGrid, getLegalWindow, wouldBreakOverlap } from '../algorithm';
+import { useEffect, useRef, useState } from 'react';
+import { shiftBounds, snapToGrid, getLegalWindow, minToTime } from '../algorithm';
 import { axisLabelMinToTime } from '../timeFormat';
-import { BREAK_COLORS } from '../types';
+import { BREAK_COLORS, BREAK_LABEL } from '../types';
 import type { BreakSlot, BreakType, ScheduledEmployee, ScheduleMode } from '../types';
 
 interface DragState {
@@ -19,6 +19,14 @@ interface Ghost {
   valid: boolean;
 }
 
+interface MobileAdjust {
+  empId: string;
+  type: BreakType;
+  empName: string;
+  current: number;
+  duration: number;
+}
+
 interface Props {
   scheduled: ScheduledEmployee[];
   widthAvail: number;
@@ -26,12 +34,51 @@ interface Props {
   scheduleMode?: ScheduleMode;
 }
 
-export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode = 'individual' }: Props) {
-  if (scheduled.length === 0) return null;
+function useIsMobile() {
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 640 : false,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 640px)');
+    const handler = (e: MediaQueryListEvent) => setMobile(e.matches);
+    mql.addEventListener('change', handler);
+    setMobile(mql.matches);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
+  return mobile;
+}
 
+function lockHostScroll(lock: boolean) {
+  const host = document.querySelector('.timeline-host') as HTMLElement | null;
+  if (!host) return;
+  if (lock) {
+    host.dataset.prevOverflow = host.style.overflowX || '';
+    host.style.overflowX = 'hidden';
+    host.classList.add('timeline-host--dragging');
+  } else {
+    host.style.overflowX = host.dataset.prevOverflow ?? '';
+    delete host.dataset.prevOverflow;
+    host.classList.remove('timeline-host--dragging');
+  }
+}
+
+export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode = 'individual' }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const [ghost, setGhost] = useState<Ghost | null>(null);
+  const [mobileAdjust, setMobileAdjust] = useState<MobileAdjust | null>(null);
+  const [dropHint, setDropHint] = useState<string | null>(null);
+  const isMobile = useIsMobile();
+
+  useEffect(() => {
+    if (!dropHint) return;
+    const t = window.setTimeout(() => setDropHint(null), 2800);
+    return () => window.clearTimeout(t);
+  }, [dropHint]);
+
+  useEffect(() => () => lockHostScroll(false), []);
+
+  if (scheduled.length === 0) return null;
 
   const all = scheduled.flatMap(e => {
     const [em, xm] = shiftBounds(e.entry, e.exit);
@@ -41,12 +88,16 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
   const maxT = Math.max(...all);
   const range = Math.max(maxT - minT, 60);
 
-  const LABEL_W = 150;
-  const MARGIN = 20;
-  const TL_W = Math.max(480, Math.min(widthAvail - LABEL_W - MARGIN * 2, 920));
+  const LABEL_W = isMobile ? 90 : 150;
+  const MARGIN = isMobile ? 8 : 20;
+  const MIN_TL = isMobile ? 280 : 480;
+  const TL_W = Math.max(MIN_TL, Math.min(widthAvail - LABEL_W - MARGIN * 2, 920));
   const dx = Math.max(MARGIN / 2, Math.floor((widthAvail - LABEL_W - TL_W) / 2));
 
-  const ROW_H = 44;
+  // Hits ≥ 44px: fila más alta en móvil
+  const ROW_H = isMobile ? 52 : 44;
+  const BREAK_PAD = isMobile ? 4 : 4;
+  const BREAK_H = ROW_H - BREAK_PAD * 2;
   const AXIS_H = 34;
   const PAD_TOP = 12;
 
@@ -58,7 +109,7 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
   const ticks: number[] = [];
   for (let t = tickStart; t <= maxT; t += 60) ticks.push(t);
 
-  function isValidDragPosition(empId: string, type: BreakType, newStart: number): boolean {
+  function isInShift(empId: string, type: BreakType, newStart: number): boolean {
     const emp = scheduled.find(e => e.id === empId);
     if (!emp) return false;
     const brk = emp.breaks.find(b => b.type === type);
@@ -67,14 +118,13 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
     const s1End = emp.breaks.find(b => b.type === 'silla1')?.end ?? em + 75;
     const brEnd = emp.breaks.find(b => b.type === 'break')?.end ?? s1End;
     const { earliest, latest } = getLegalWindow(em, xm, type, s1End, brEnd, brk.duration);
-    const inWindow = newStart >= earliest && newStart + brk.duration <= xm && newStart <= latest;
-    if (!inWindow) return false;
-    return !wouldBreakOverlap(scheduled, scheduleMode, empId, type, newStart, brk.duration);
+    return newStart >= earliest && newStart + brk.duration <= xm && newStart <= latest;
   }
 
   function handlePointerDown(e: React.PointerEvent<SVGRectElement>, emp: ScheduledEmployee, brk: BreakSlot) {
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
+    lockHostScroll(true);
     dragRef.current = {
       empId: emp.id,
       type: brk.type,
@@ -86,6 +136,8 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
   function handlePointerMove(e: React.PointerEvent<SVGSVGElement>) {
     const d = dragRef.current;
     if (!d) return;
+    e.preventDefault();
+
     const svgEl = svgRef.current;
     if (!svgEl) return;
     const rect = svgEl.getBoundingClientRect();
@@ -94,14 +146,31 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
     const snapped = snapToGrid(rawMin - d.duration / 2);
     const x1 = toX(snapped);
     const x2 = toX(snapped + d.duration);
-    const valid = isValidDragPosition(d.empId, d.type, snapped);
-    setGhost({ empId: d.empId, type: d.type, x1, x2, valid });
+    const inShift = isInShift(d.empId, d.type, snapped);
+    setGhost({ empId: d.empId, type: d.type, x1, x2, valid: inShift });
   }
 
   function handlePointerUp(e: React.PointerEvent<SVGSVGElement>) {
     const d = dragRef.current;
     dragRef.current = null;
+    lockHostScroll(false);
     if (!d) { setGhost(null); return; }
+
+    // Móvil: tap sin movimiento → sheet ±5
+    if (isMobile && !ghost) {
+      const emp = scheduled.find(emp => emp.id === d.empId);
+      if (emp) {
+        setMobileAdjust({
+          empId: d.empId,
+          type: d.type,
+          empName: emp.name,
+          current: d.origStart,
+          duration: d.duration,
+        });
+      }
+      setGhost(null);
+      return;
+    }
 
     const svgEl = svgRef.current;
     if (svgEl) {
@@ -109,12 +178,28 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
       const svgX = e.clientX - rect.left;
       const rawMin = toMin(svgX);
       const snapped = snapToGrid(rawMin - d.duration / 2);
-      if (isValidDragPosition(d.empId, d.type, snapped)) {
+      if (isInShift(d.empId, d.type, snapped)) {
         onBreakOverride(d.empId, d.type, snapped);
+      } else {
+        setDropHint('Fuera del turno — no se guardó');
       }
     }
     setGhost(null);
   }
+
+  function handleMobileNudge(delta: number) {
+    if (!mobileAdjust) return;
+    const newStart = mobileAdjust.current + delta;
+    if (isInShift(mobileAdjust.empId, mobileAdjust.type, newStart)) {
+      onBreakOverride(mobileAdjust.empId, mobileAdjust.type, newStart);
+      setMobileAdjust(prev => prev ? { ...prev, current: newStart } : null);
+    } else {
+      setDropHint('Fuera del turno — no se guardó');
+    }
+  }
+
+  const truncName = (name: string, max: number) =>
+    name.length > max ? name.slice(0, max - 1) + '…' : name;
 
   return (
     <div className="timeline-canvas-wrap">
@@ -123,14 +208,13 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
         width={dx + LABEL_W + TL_W + MARGIN}
         height={totalH}
         className="timeline-svg"
-        style={{ display: 'block', minWidth: dx + LABEL_W + TL_W }}
+        style={{ display: 'block', minWidth: dx + LABEL_W + TL_W, touchAction: ghost ? 'none' : 'pan-x' }}
         role="img"
         aria-label="Timeline de descansos"
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        {/* Row backgrounds */}
         {scheduled.map((_, i) => (
           <rect
             key={i}
@@ -140,7 +224,6 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
           />
         ))}
 
-        {/* Grid lines */}
         {ticks.map(t => (
           <line key={`v${t}`}
             x1={toX(t)} y1={PAD_TOP} x2={toX(t)} y2={PAD_TOP + scheduled.length * ROW_H}
@@ -148,7 +231,6 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
           />
         ))}
 
-        {/* Axis ticks + labels */}
         {ticks.map(t => (
           <g key={`a${t}`}>
             <line
@@ -158,7 +240,7 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
             />
             <text
               x={toX(t)} y={PAD_TOP + scheduled.length * ROW_H + 22}
-              textAnchor="middle" fontSize={10} fontFamily="var(--font-sans)"
+              textAnchor="middle" fontSize={isMobile ? 9 : 10} fontFamily="var(--font-sans)"
               style={{ fill: 'var(--tl-axis-label)' }}
             >
               {axisLabelMinToTime(t)}
@@ -166,38 +248,35 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
           </g>
         ))}
 
-        {/* Axis baseline */}
         <line
           x1={dx + LABEL_W} y1={PAD_TOP + scheduled.length * ROW_H}
           x2={dx + LABEL_W + TL_W} y2={PAD_TOP + scheduled.length * ROW_H}
           style={{ stroke: 'var(--tl-axis)' }} strokeWidth={1}
         />
 
-        {/* Employee rows */}
         {scheduled.map((emp, i) => {
           const y = PAD_TOP + i * ROW_H;
           const cy = y + ROW_H / 2;
-          // En masivo: "COM · Ashley" — abreviar área a 3 letras
           const areaPrefix = scheduleMode === 'mass' && emp.area
             ? `${emp.area.slice(0, 3)} · `
             : '';
           const nameRaw = `${areaPrefix}${emp.name}`;
-          const lbl = nameRaw.length > 22 ? nameRaw.slice(0, 21) + '…' : nameRaw;
+          const maxChars = isMobile ? 12 : 22;
+          const lbl = truncName(nameRaw, maxChars);
           const [emPx, xmPx] = shiftBounds(emp.entry, emp.exit);
           const ex = toX(emPx);
           const sx = toX(xmPx);
 
           return (
             <g key={emp.id}>
-              {/* Name label */}
               <text
-                x={dx + LABEL_W - 8} y={cy + 4}
-                textAnchor="end" fontSize={12} fontFamily="var(--font-sans)" fontWeight={400}
+                x={dx + LABEL_W - 4} y={cy + 4}
+                textAnchor="end" fontSize={isMobile ? 10 : 12} fontFamily="var(--font-sans)" fontWeight={400}
                 style={{ fill: emp.hasConflict ? 'var(--red)' : emp.hasOverlap ? 'var(--amber)' : 'var(--tl-emp-label)' }}
               >
                 {lbl}
               </text>
-              {emp.offset !== 0 && (
+              {!isMobile && emp.offset !== 0 && (
                 <text
                   x={dx + LABEL_W - 8} y={cy + 16}
                   textAnchor="end" fontSize={9} fontFamily="var(--font-mono)"
@@ -207,24 +286,33 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
                 </text>
               )}
 
-              {/* Shift bar */}
               <rect
                 x={ex} y={y + ROW_H * 0.36}
                 width={Math.max(sx - ex, 2)} height={ROW_H * 0.28}
                 style={{ fill: 'var(--tl-shift-bar)' }}
               />
 
-              {/* Break rects (draggable) */}
               {emp.breaks.map((brk, j) => {
                 const isDragging = ghost?.empId === emp.id && ghost.type === brk.type;
                 const x1 = toX(brk.start);
                 const x2 = Math.max(toX(brk.end), x1 + 4);
                 const col = brk.conflict ? 'var(--red)' : BREAK_COLORS[brk.type];
+                const hitW = Math.max(x2 - x1, isMobile ? 44 : x2 - x1);
+                const hitX = x1 - Math.max(0, (hitW - (x2 - x1)) / 2);
                 return (
                   <g key={j}>
+                    {isMobile && hitW > x2 - x1 && (
+                      <rect
+                        x={hitX} y={y + BREAK_PAD}
+                        width={hitW} height={BREAK_H}
+                        fill="transparent"
+                        style={{ touchAction: 'none' }}
+                        onPointerDown={ev => handlePointerDown(ev, emp, brk)}
+                      />
+                    )}
                     <rect
-                      x={x1} y={y + 4}
-                      width={x2 - x1} height={ROW_H - 8}
+                      x={x1} y={y + BREAK_PAD}
+                      width={x2 - x1} height={BREAK_H}
                       style={{
                         fill: col,
                         cursor: 'grab',
@@ -238,8 +326,8 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
                     />
                     {brk.isOverride && (
                       <rect
-                        x={x1} y={y + 4}
-                        width={x2 - x1} height={ROW_H - 8}
+                        x={x1} y={y + BREAK_PAD}
+                        width={x2 - x1} height={BREAK_H}
                         fill="none"
                         stroke="rgba(255,255,255,0.55)"
                         strokeWidth={1.5}
@@ -249,8 +337,8 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
                     )}
                     {brk.conflict && (
                       <rect
-                        x={x1} y={y + 4}
-                        width={x2 - x1} height={ROW_H - 8}
+                        x={x1} y={y + BREAK_PAD}
+                        width={x2 - x1} height={BREAK_H}
                         fill="none"
                         style={{ stroke: 'var(--red)', pointerEvents: 'none' }}
                         strokeWidth={2}
@@ -258,8 +346,8 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
                     )}
                     {brk.overlap && !brk.conflict && (
                       <rect
-                        x={x1} y={y + 4}
-                        width={x2 - x1} height={ROW_H - 8}
+                        x={x1} y={y + BREAK_PAD}
+                        width={x2 - x1} height={BREAK_H}
                         fill="none"
                         stroke="var(--amber)"
                         strokeWidth={2}
@@ -284,7 +372,6 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
           );
         })}
 
-        {/* Drag ghost */}
         {ghost && (() => {
           const empIdx = scheduled.findIndex(e => e.id === ghost.empId);
           if (empIdx < 0) return null;
@@ -292,13 +379,53 @@ export function Timeline({ scheduled, widthAvail, onBreakOverride, scheduleMode 
           const col = ghost.valid ? BREAK_COLORS[ghost.type] : 'var(--red)';
           return (
             <rect
-              x={ghost.x1} y={y + 4}
-              width={Math.max(ghost.x2 - ghost.x1, 4)} height={ROW_H - 8}
+              x={ghost.x1} y={y + BREAK_PAD}
+              width={Math.max(ghost.x2 - ghost.x1, 4)} height={BREAK_H}
               style={{ fill: col, opacity: 0.65, pointerEvents: 'none' }}
             />
           );
         })()}
       </svg>
+
+      {dropHint && (
+        <p className="tl-drop-hint" role="status" aria-live="polite">{dropHint}</p>
+      )}
+
+      {mobileAdjust && (
+        <div className="tl-mobile-adjust" role="dialog" aria-label="Ajustar descanso">
+          <div className="tl-ma-head">
+            <span className="tl-ma-title">
+              {BREAK_LABEL[mobileAdjust.type]} · {mobileAdjust.empName.length > 18
+                ? mobileAdjust.empName.slice(0, 17) + '…'
+                : mobileAdjust.empName}
+            </span>
+            <button type="button" className="tl-ma-close" onClick={() => setMobileAdjust(null)} aria-label="Cerrar">✕</button>
+          </div>
+          <div className="tl-ma-time mono">
+            {minToTime(mobileAdjust.current)} – {minToTime(mobileAdjust.current + mobileAdjust.duration)}
+          </div>
+          <div className="tl-ma-btns">
+            <button
+              type="button"
+              className="tl-ma-btn"
+              onClick={() => handleMobileNudge(-5)}
+              disabled={!isInShift(mobileAdjust.empId, mobileAdjust.type, mobileAdjust.current - 5)}
+              aria-label="Mover 5 minutos antes"
+            >
+              −5 min
+            </button>
+            <button
+              type="button"
+              className="tl-ma-btn"
+              onClick={() => handleMobileNudge(5)}
+              disabled={!isInShift(mobileAdjust.empId, mobileAdjust.type, mobileAdjust.current + 5)}
+              aria-label="Mover 5 minutos después"
+            >
+              +5 min
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

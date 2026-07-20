@@ -461,10 +461,26 @@
   min-height: 200px;
   padding: 0 8px 14px 16px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.timeline-host--dragging {
+  overflow-x: hidden;
+  touch-action: none;
 }
 
 .timeline-canvas-wrap {
   background: var(--bg);
+}
+
+.tl-drop-hint {
+  margin: 8px 4px 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red, #e86a6a);
+  background: rgba(220, 70, 70, 0.12);
+  border: 1px solid rgba(220, 70, 70, 0.35);
+  border-radius: var(--radius-md, 8px);
 }
 
 .print-footer {
@@ -540,17 +556,14 @@
 .theme-trigger-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .theme-trigger-arrow { font-size: 8px; color: var(--text3); }
 
+/* P0-E: posición controlada por portal inline; aquí solo estilos visuales */
 .theme-panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 200;
   background: var(--surf);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   padding: 10px;
-  min-width: 340px;
+  min-width: min(340px, calc(100vw - 16px));
   max-height: 420px;
   overflow-y: auto;
 }
@@ -721,50 +734,7 @@
   padding: 0 4px;
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   Schedule mobile cards
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-.schedule-cards { display: none; }
-
-.sc-card {
-  background: var(--surf);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
-  margin-bottom: 8px;
-}
-.sc-card--conflict { border-color: var(--red); }
-.sc-card--overlap  {
-  border-color: var(--amber);
-  outline: 1px solid rgba(224, 154, 48, 0.35);
-  outline-offset: -1px;
-}
-
-.sc-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 2px;
-}
-.sc-card-name { font-size: 13px; font-weight: 600; color: var(--text1); }
-.sc-card-hours { font-size: 11px; color: var(--text3); }
-.sc-card-times { font-size: 11px; color: var(--text2); margin-bottom: 6px; }
-
-.sc-card-breaks { display: flex; flex-direction: column; gap: 4px; }
-
-.sc-break {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-left: 3px solid;
-  padding-left: 7px;
-}
-.sc-break-lbl { font-size: 11px; color: var(--text2); }
-.sc-break-time { font-size: 11px; color: var(--text1); }
-
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   Focus visible (global)
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ── Focus visible (global) ─────────────────────────────────────────────── */
 :focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -830,59 +800,119 @@
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
   }
+  /* P0-F: left-panel sin max-height fijo */
   .left-panel {
-    max-height: 40vh;
+    max-height: none;
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
-  .left-list-scroll { max-height: 22vh; }
-
-  /* En mÃ³vil mostramos tarjetas visualmente, pero la tabla sigue en el DOM
-     fuera de pantalla para que html-to-image pueda capturarla al exportar */
-  .table-outer {
-    position: absolute;
-    left: -9999px;
-    top: -9999px;
-    min-width: 900px;
-    width: max-content;
-    max-width: none;
-    pointer-events: none;
-    aria-hidden: true;
+  /* Lista de empleados: sin tope agresivo; scroll natural del panel */
+  .left-list-scroll {
+    max-height: none;
+    min-height: 180px;
   }
-  .schedule-cards { display: block; }
+
+  /* Tabla con scroll horizontal */
+  .table-outer {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Ocultar preview de breaks en cards de empleado */
+  .emp-brk-preview { display: none; }
 
   /* Export buttons: stack */
   .export-btns { flex-direction: column; }
   .btn-exp { width: 100%; text-align: center; }
 
-  /* Touch targets â‰¥ 44 px */
+  /* Touch targets ≥ 44 px */
   .btn-add-emp,
   .btn-cancel-edit,
   .emp-off-btn,
   .emp-edit,
+  .emp-duplicate,
   .emp-remove {
     min-height: 44px;
     min-width: 44px;
   }
   .emp-off-btn { flex: 1; }
 
-  /* Theme panel in mobile: full width, position fixed */
-  .theme-panel {
-    position: fixed;
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    max-height: 70vh;
-    min-width: unset;
-  }
+  /* Theme grid en móvil */
   .theme-grid { grid-template-columns: repeat(2, 1fr); }
+}
 
-  /* Timeline: taller rows, horizontal scroll */
-  .timeline-canvas-wrap {
-    -webkit-overflow-scrolling: touch;
-  }
+/* ═══════════════════════════════════════════════════════════
+   P1: controles ±5 min para ajuste de breaks en móvil
+   ═══════════════════════════════════════════════════════════ */
+.tl-mobile-adjust {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--surf);
+  border-top: 1px solid var(--border);
+  padding: 10px 14px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tl-ma-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tl-ma-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text1);
+}
+
+.tl-ma-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text3);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tl-ma-close:hover { background: var(--border); }
+
+.tl-ma-time {
+  font-size: 13px;
+  color: var(--text2);
+  text-align: center;
+}
+
+.tl-ma-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.tl-ma-btn {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  color: var(--text1);
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: background .15s;
+}
+.tl-ma-btn:hover:not(:disabled) { background: var(--border); }
+.tl-ma-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -1028,16 +1058,6 @@
   border-radius: 4px;
   padding: 2px 7px;
   vertical-align: middle;
-}
-
-/* Ãrea en cards mÃ³vil */
-.sc-card-area {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--blue);
-  margin-bottom: 3px;
 }
 
 @media (max-width: 640px) {

@@ -39,7 +39,6 @@ export default function App() {
   const [timelineInnerW, setTimelineInnerW] = useState(900);
   const captureWideRef  = useRef<HTMLDivElement>(null);
   const captureTableRef = useRef<HTMLDivElement>(null!);
-  const captureCardsRef = useRef<HTMLDivElement>(null!);
   const [exportErr, setExportErr] = useState<string | null>(null);
   const [seedInfo, setSeedInfo] = useState<{ fecha: string; area: string; n: number } | null>(null);
 
@@ -53,7 +52,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const tableRefs = { tableRef: captureTableRef, cardsRef: captureCardsRef };
+  const tableRefs = { tableRef: captureTableRef };
 
   useEffect(() => {
     const el = timelineHostRef.current;
@@ -163,7 +162,7 @@ export default function App() {
             <div className="alert-bar" role="alert" aria-live="assertive">
               <strong>Descanso fuera de turno:</strong>{' '}
               {conflicts.map(e => e.name).join(', ')}
-              {'  ·  '}Ajusta el offset o arrastra el break
+              {'  ·  '}Arrastra el descanso en el timeline para meterlo en el turno.
             </div>
           )}
 
@@ -171,7 +170,7 @@ export default function App() {
             <div className="alert-bar alert-bar--overlap" role="alert" aria-live="polite">
               <strong>Traslape entre empleados:</strong>{' '}
               {overlaps.map(e => e.name).join(', ')}
-              {'  ·  '}Arrastra para ajustar la posición
+              {'  ·  '}Hay traslapes en el área; reacomoda en el timeline.
             </div>
           )}
 

@@ -131,7 +131,7 @@
     grid-template-columns: 1fr;
   }
   .left-panel {
-    max-height: 420px;
+    max-height: none;
     border-right: none;
     border-bottom: 1px solid var(--border);
   }

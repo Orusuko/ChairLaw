@@ -39,14 +39,14 @@ export function getLegalWindow(
 }
 
 /** Minutos de Ley Silla 1 y 2 según duración del turno (misma duración para ambas). */
-function leySillaMinutes(shiftMinutes: number): number | null {
+export function leySillaMinutes(shiftMinutes: number): number | null {
   if (shiftMinutes < 300) return null;       // < 5:00 h — sin ley silla
   if (shiftMinutes > 360) return 15;         // ≥ 6:01 h
   if (shiftMinutes > 300) return 12;         // 5:01 – 6:00 h
   return 10;                                 // exactamente 5:00 h
 }
 
-function getDurations(shiftMinutes: number): { s1: number; br: number | null; s2: number } | null {
+export function getDurations(shiftMinutes: number): { s1: number; br: number | null; s2: number } | null {
   const silla = leySillaMinutes(shiftMinutes);
   if (silla === null) return null;
   const shiftH = shiftMinutes / 60;
@@ -148,7 +148,14 @@ export function generateSchedule(employees: Employee[]): ScheduledEmployee[] {
     const slot = findSlot(earliest, latest, preferred, brLen, occupied, true);
     const bs = slot !== null ? slot : earliest;
     const be = bs + brLen;
-    breaksMap[i].push({ type: 'break', start: bs, end: be, duration: brLen, conflict: be > exitMins[i] });
+    // P0-A: conflict solo fuera de turno; sin slot libre pero dentro del turno → overlap (crowded)
+    const conflict = be > exitMins[i];
+    const crowded = slot === null && !conflict;
+    breaksMap[i].push({
+      type: 'break', start: bs, end: be, duration: brLen,
+      conflict,
+      overlap: crowded || undefined,
+    });
     brEnds[i]   = be;
     hasBreak[i] = true;
     brAssigned.push([bs, be]);
@@ -185,17 +192,16 @@ export function generateSchedule(employees: Employee[]): ScheduledEmployee[] {
     const ideal     = exitMins[i] - 75;
     const preferred = Math.max(earliest, Math.min(ideal, latest));
     const slot      = findSlot(earliest, latest, preferred, d.s2, occupied);
-    let s2s: number;
-    let conflict: boolean;
-    if (slot === null) {
-      s2s      = earliest;
-      conflict = true;
-    } else {
-      s2s      = slot;
-      conflict = s2s + d.s2 > exitMins[i];
-    }
+    // P0-A: conflict solo fuera de turno; sin slot libre pero dentro del turno → overlap (crowded)
+    const s2s = slot !== null ? slot : earliest;
     const s2e = s2s + d.s2;
-    breaksMap[i].push({ type: 'silla2', start: s2s, end: s2e, duration: d.s2, conflict });
+    const conflict = s2e > exitMins[i];
+    const crowded = slot === null && !conflict;
+    breaksMap[i].push({
+      type: 'silla2', start: s2s, end: s2e, duration: d.s2,
+      conflict,
+      overlap: crowded || undefined,
+    });
     s2Assigned.push([s2s, s2e]);
   }
 
@@ -204,6 +210,7 @@ export function generateSchedule(employees: Employee[]): ScheduledEmployee[] {
     breaks:      breaksMap[i],
     shiftHours:  shifts[i],
     hasConflict: breaksMap[i].some(b => b.conflict),
+    hasOverlap:  breaksMap[i].some(b => b.overlap),
   }));
 }
 
@@ -248,10 +255,15 @@ export function applyScheduleWithOverrides(employees: Employee[]): ScheduledEmpl
 }
 
 /**
- * Agrupa empleados por área y corre `generateSchedule` por grupo.
- * Los descansos solo compiten dentro de la misma área; entre áreas se pueden cruzar.
+ * Agrupa empleados por área y luego por **ola** (turnos que se solapan entre sí)
+ * y corre `generateSchedule` por cada (área × ola).
+ *
+ * P0-B: Dos empleados están en olas distintas si sus turnos NO se solapan.
+ * Esto evita que matutinos (08:30–16:30) y vespertinos (16:30–23:30)
+ * compitan por los mismos slots, eliminando falsos conflictos de crowding.
  */
 export function generateMassSchedule(employees: Employee[]): ScheduledEmployee[] {
+  // Paso 1: agrupar por área normalizada
   const groups = new Map<string, Employee[]>();
   for (const emp of employees) {
     const key = normalizeArea(emp.area);
@@ -260,8 +272,13 @@ export function generateMassSchedule(employees: Employee[]): ScheduledEmployee[]
   }
 
   const all: ScheduledEmployee[] = [];
+
   for (const group of groups.values()) {
-    all.push(...generateSchedule(group));
+    // Paso 2: subdividir el grupo en olas de turnos solapados
+    const waves = splitIntoWaves(group);
+    for (const wave of waves) {
+      all.push(...generateSchedule(wave));
+    }
   }
 
   return all.sort((a, b) =>
@@ -269,6 +286,45 @@ export function generateMassSchedule(employees: Employee[]): ScheduledEmployee[]
     timeToMin(a.entry) - timeToMin(b.entry) ||
     a.name.localeCompare(b.name),
   );
+}
+
+/**
+ * Divide un grupo de empleados en olas donde los turnos de cada ola
+ * se solapan entre sí. Dos empleados van a la misma ola si sus turnos
+ * se intersectan; si no, van a olas distintas.
+ *
+ * Algoritmo: para cada empleado, buscar una ola existente con la que
+ * su turno se solape; si la encuentra, unirse; si no, crear ola nueva.
+ */
+function splitIntoWaves(employees: Employee[]): Employee[][] {
+  // waveBounds[i] = [minEntry, maxExit] del merge de turnos en ola i
+  const waves: Employee[][] = [];
+  const waveBounds: [number, number][] = [];
+
+  // Ordenar por entrada para agrupación estable
+  const sorted = [...employees].sort((a, b) => timeToMin(a.entry) - timeToMin(b.entry));
+
+  for (const emp of sorted) {
+    const [em, xm] = shiftBounds(emp.entry, emp.exit);
+    let placed = false;
+    for (let w = 0; w < waves.length; w++) {
+      const [wMin, wMax] = waveBounds[w];
+      // Se solapan si em < wMax && xm > wMin
+      if (em < wMax && xm > wMin) {
+        waves[w].push(emp);
+        // Extender bounds de la ola
+        waveBounds[w] = [Math.min(wMin, em), Math.max(wMax, xm)];
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      waves.push([emp]);
+      waveBounds.push([em, xm]);
+    }
+  }
+
+  return waves;
 }
 
 /**
@@ -320,16 +376,18 @@ export function annotateOverlaps(
   return scheduled.map(emp => {
     let changed = false;
     const breaks = emp.breaks.map(brk => {
-      const hasOverlap = wouldBreakOverlap(
+      const peerOverlap = wouldBreakOverlap(
         scheduled, mode, emp.id, brk.type, brk.start, brk.duration,
       );
-      if (!hasOverlap) return brk;
+      if (!peerOverlap) return brk;
+      if (brk.overlap) return brk;
       changed = true;
       return { ...brk, overlap: true };
     });
 
-    if (!changed) return emp;
-    return { ...emp, breaks, hasOverlap: true };
+    const hasOverlap = breaks.some(b => b.overlap) || !!emp.hasOverlap;
+    if (!changed && hasOverlap === !!emp.hasOverlap) return emp;
+    return { ...emp, breaks, hasOverlap };
   });
 }
 

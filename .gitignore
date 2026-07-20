@@ -8,3 +8,9 @@ __pycache__/
 *.pyc
 *.pyo
 tsconfig.tsbuildinfo
+
+# Horarios VIP / datos sensibles de personal (no versionar)
+Horario_Diario_*.pdf
+SA1224_*.pdf
+SA1224_*.md
+*.pdf
