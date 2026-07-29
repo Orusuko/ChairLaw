@@ -60,5 +60,29 @@
   width: max-content !important;
   min-width: 900px;
   max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
+.capturing-export .table-outer,
+.capturing-export.table-outer {
+  width: max-content !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* Las barras son útiles en pantalla, pero no forman parte de la imagen. */
+.capturing-export,
+.capturing-export * {
+  scrollbar-width: none !important;
+}
+
+.capturing-export::-webkit-scrollbar,
+.capturing-export *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}

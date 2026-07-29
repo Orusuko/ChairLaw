@@ -58,22 +58,46 @@ interface CaptureSnapshot {
   position: string;
   left: string;
   top: string;
-  scrollSnaps: Array<{ el: HTMLElement; maxHeight: string; overflow: string }>;
+  expandedElements: Array<{
+    el: HTMLElement;
+    width: string;
+    maxWidth: string;
+    height: string;
+    maxHeight: string;
+    overflow: string;
+  }>;
 }
 
 function prepareTableForCapture(node: HTMLElement): CaptureSnapshot {
+  const position = node.style.position;
+  const left     = node.style.left;
+  const top      = node.style.top;
+
   node.classList.add('capturing-export');
   node.style.position = 'static';
   node.style.left     = 'auto';
   node.style.top      = 'auto';
 
-  const scrollEls = Array.from(node.querySelectorAll<HTMLElement>('.table-body-scroll'));
-  const scrollSnaps = scrollEls.map(el => ({
+  const tableEls = [
+    ...(node.matches('.table-outer') ? [node] : []),
+    ...Array.from(node.querySelectorAll<HTMLElement>('.table-outer')),
+  ];
+  const bodyEls = Array.from(node.querySelectorAll<HTMLElement>('.table-body-scroll'));
+  const expandedElements = [...tableEls, ...bodyEls].map(el => ({
     el,
+    width: el.style.width,
+    maxWidth: el.style.maxWidth,
+    height: el.style.height,
     maxHeight: el.style.maxHeight,
     overflow:  el.style.overflow,
   }));
-  for (const { el } of scrollSnaps) {
+
+  for (const { el } of expandedElements) {
+    if (el.classList.contains('table-outer')) {
+      el.style.width = 'max-content';
+      el.style.maxWidth = 'none';
+      el.style.height = 'auto';
+    }
     el.style.maxHeight = 'none';
     el.style.overflow  = 'visible';
   }
@@ -81,10 +105,10 @@ function prepareTableForCapture(node: HTMLElement): CaptureSnapshot {
   void node.offsetHeight;
 
   return {
-    position: node.style.position,
-    left:     node.style.left,
-    top:      node.style.top,
-    scrollSnaps,
+    position,
+    left,
+    top,
+    expandedElements,
   };
 }
 
@@ -93,7 +117,10 @@ function restoreTableAfterCapture(node: HTMLElement, snap: CaptureSnapshot) {
   node.style.position = snap.position;
   node.style.left     = snap.left;
   node.style.top      = snap.top;
-  for (const { el, maxHeight, overflow } of snap.scrollSnaps) {
+  for (const { el, width, maxWidth, height, maxHeight, overflow } of snap.expandedElements) {
+    el.style.width = width;
+    el.style.maxWidth = maxWidth;
+    el.style.height = height;
     el.style.maxHeight = maxHeight;
     el.style.overflow  = overflow;
   }
@@ -115,10 +142,6 @@ export async function exportPngExpanded(
     return;
   }
 
-  const prevPosition = node.style.position;
-  const prevLeft     = node.style.left;
-  const prevTop      = node.style.top;
-
   const snap = prepareTableForCapture(node);
 
   try {
@@ -135,11 +158,6 @@ export async function exportPngExpanded(
   } catch {
     onError('No se pudo generar la imagen.');
   } finally {
-    restoreTableAfterCapture(node, {
-      ...snap,
-      position: prevPosition,
-      left:     prevLeft,
-      top:      prevTop,
-    });
+    restoreTableAfterCapture(node, snap);
   }
 }
