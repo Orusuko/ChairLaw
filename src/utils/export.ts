@@ -1,4 +1,4 @@
-import { toPng } from 'html-to-image';
+import { toPng, getFontEmbedCSS } from 'html-to-image';
 import type { ScheduledEmployee } from '../types';
 import { timeStrAmPm, formatSlotAmPm } from '../timeFormat';
 import { slotByType } from './scheduleHelpers';
@@ -145,13 +145,29 @@ export async function exportPngExpanded(
   const snap = prepareTableForCapture(node);
 
   try {
-    const dataUrl = await toPng(node, {
+    // Asegura que las fuentes web (Google Fonts) estén cargadas y se incrusten
+    // en la imagen; si no, se usa una fuente de respaldo más ancha (Courier, etc.)
+    // y los textos se desacomodan.
+    if (document.fonts?.ready) await document.fonts.ready;
+    let fontEmbedCSS: string | undefined;
+    try {
+      fontEmbedCSS = await getFontEmbedCSS(node, { cacheBust: true });
+    } catch {
+      fontEmbedCSS = undefined;
+    }
+
+    const opts = {
       pixelRatio: 2,
       cacheBust:  true,
       filter:     PNG_FILTER,
       height:     node.scrollHeight,
       width:      node.scrollWidth,
-    });
+      fontEmbedCSS,
+    };
+    // Safari/iOS dibuja el SVG antes de decodificar las fuentes incrustadas en
+    // la primera pasada; una pasada previa de "calentamiento" lo evita.
+    await toPng(node, opts).catch(() => undefined);
+    const dataUrl = await toPng(node, opts);
     const res  = await fetch(dataUrl);
     const blob = await res.blob();
     downloadBlob(`${baseName}_${timestampForFile()}.png`, blob.type, blob);
