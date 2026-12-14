@@ -98,39 +98,40 @@ Los empleados aparecerán en la lista con sus horarios y los descansos se calcul
 
 ## Áreas disponibles
 
-| ID en Cine | Variantes reconocidas en PDF |
-|------------|------------------------------|
-| `COMANDEROS` | COMANDEROS |
-| `CORREDORES` | CORREDORES |
-| `TAQUILLA` | TAQUILLA |
-| `COCINA` | COCINA |
-| `BAÑOS` | BAÑOS, BANOS |
-| `LIMPIEZA PROFUNDA` | LIMPIEZA PROFUNDA |
-| `SALAS` | SALAS, **LIMPIEZA ENTRE FUNCIONES** |
-| `DULCERIA` | DULCERIA, DULCERÍA |
-| `APOYO` | **APOYO OTRAS AREAS**, APOYO OTRAS ÁREAS, APOYO |
+| ID en Cine          | Variantes reconocidas en PDF                    |
+| ------------------- | ----------------------------------------------- |
+| `COMANDEROS`        | COMANDEROS                                      |
+| `CORREDORES`        | CORREDORES                                      |
+| `TAQUILLA`          | TAQUILLA                                        |
+| `ARQUILLAS`         | ARQUILLAS                                       |
+| `COCINA`            | COCINA                                          |
+| `BAÑOS`             | BAÑOS, BANOS                                    |
+| `LIMPIEZA PROFUNDA` | LIMPIEZA PROFUNDA                               |
+| `SALAS`             | SALAS, **LIMPIEZA ENTRE FUNCIONES**             |
+| `DULCERIA`          | DULCERIA, DULCERÍA                              |
+| `APOYO`             | **APOYO OTRAS AREAS**, APOYO OTRAS ÁREAS, APOYO |
 
 ---
 
 ## Reglas de descanso
 
-| Duración del turno | Ley Silla 1 & 2 | Break |
-|-------------------|-----------------|-------|
-| < 5 h             | Sin descanso    | Sin descanso |
-| = 5 h (exactas)   | 10 min c/u      | Sin descanso |
-| 5:01 – 6:00 h     | 12 min c/u      | Sin descanso |
-| 6:01 – 7:00 h     | 15 min c/u      | 20 min |
-| > 7 h             | 15 min c/u      | 30 min |
+| Duración del turno | Ley Silla 1 & 2 | Break        |
+| ------------------ | --------------- | ------------ |
+| < 5 h              | Sin descanso    | Sin descanso |
+| = 5 h (exactas)    | 10 min c/u      | Sin descanso |
+| 5:01 – 6:00 h      | 12 min c/u      | Sin descanso |
+| 6:01 – 7:00 h      | 15 min c/u      | 20 min       |
+| > 7 h              | 15 min c/u      | 30 min       |
 
 ---
 
 ## Scripts disponibles
 
-| Comando | Descripción |
-|---------|-------------|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Build de producción |
-| `npm run preview` | Previsualización del build |
+| Comando                                 | Descripción                  |
+| --------------------------------------- | ---------------------------- |
+| `npm run dev`                           | Servidor de desarrollo       |
+| `npm run build`                         | Build de producción          |
+| `npm run preview`                       | Previsualización del build   |
 | `node scripts/parse-vip-pdf.mjs --help` | Ayuda del CLI de importación |
 
 ---

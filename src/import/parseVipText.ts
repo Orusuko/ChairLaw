@@ -10,16 +10,16 @@
  * 5. Ignorar bloques sin PS (Fabiana, Maximiliano y encabezados repetidos).
  */
 
-import type { VipHorario, VipShift, ImportWarning } from './types';
-import { parseTimeRange } from './timeParse';
-import { mapArea } from './areaMap';
+import type { VipHorario, VipShift, ImportWarning } from "./types";
+import { parseTimeRange } from "./timeParse";
+import { mapArea } from "./areaMap";
 
 // Regex de utilidad
-const RE_PS_LINE    = /^\s*(\d{6})\s+/;
-const RE_DATE       = /\d{4}-\d{2}-\d{2}/g;
-const RE_FOOTER     = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\s*C\.\s*VIP/i;
-const RE_PAGE_HEAD  = /^\s*PS\s+Nombre/i;
-const RE_EMPTY      = /^\s*$/;
+const RE_PS_LINE = /^\s*(\d{6})\s+/;
+const RE_DATE = /\d{4}-\d{2}-\d{2}/g;
+const RE_FOOTER = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\s*C\.\s*VIP/i;
+const RE_PAGE_HEAD = /^\s*PS\s+Nombre/i;
+const RE_EMPTY = /^\s*$/;
 
 interface ColPosition {
   date: string;
@@ -50,7 +50,11 @@ function splitIntoBlocks(lines: string[]): EmployeeBlock[] {
 
   for (const line of lines) {
     // Filtrar footers y headers repetidos
-    if (RE_FOOTER.test(line) || RE_PAGE_HEAD.test(line) || RE_EMPTY.test(line)) {
+    if (
+      RE_FOOTER.test(line) ||
+      RE_PAGE_HEAD.test(line) ||
+      RE_EMPTY.test(line)
+    ) {
       continue;
     }
 
@@ -92,7 +96,10 @@ function assignTimesToDates(
     let bestDist = Infinity;
     for (const c of cols) {
       const dist = Math.abs(tr.index - c.col);
-      if (dist < bestDist) { bestDist = dist; best = c; }
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = c;
+      }
     }
     if (best && bestDist <= 60) {
       map.set(best.date, tr.text);
@@ -107,22 +114,23 @@ function assignTimesToDates(
  * Áreas multipalabra conocidas se buscan primero.
  */
 const AREA_PATTERNS = [
-  'LIMPIEZA ENTRE FUNCIONES',
-  'LIMPIEZA ENTRE',
-  'LIMPIEZA PROFUNDA',
-  'APOYO OTRAS AREAS',
-  'APOYO OTRAS ÁREAS',
+  "LIMPIEZA ENTRE FUNCIONES",
+  "LIMPIEZA ENTRE",
+  "LIMPIEZA PROFUNDA",
+  "APOYO OTRAS AREAS",
+  "APOYO OTRAS ÁREAS",
   // 'FUNCIONES' suelto eliminado — falso positivo cuando aparece en 2ª línea
-  'COMANDEROS',
-  'CORREDORES',
-  'TAQUILLA',
-  'DULCERÍA',
-  'DULCERIA',
-  'COCINA',
-  'SALAS',
-  'BAÑOS',
-  'BANOS',
-  'APOYO',
+  "COMANDEROS",
+  "CORREDORES",
+  "TAQUILLA",
+  "ARQUILLAS",
+  "DULCERÍA",
+  "DULCERIA",
+  "COCINA",
+  "SALAS",
+  "BAÑOS",
+  "BANOS",
+  "APOYO",
 ];
 
 /**
@@ -133,20 +141,26 @@ const AREA_PATTERNS = [
  * continuación de área y ningún horario ni PS.
  */
 function mergeAreaContinuations(lines: string[]): string[] {
-  const CONTINUATIONS = ['FUNCIONES'];
+  const CONTINUATIONS = ["FUNCIONES"];
   const result: string[] = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
     const upper = line.trim().toUpperCase();
     const isContinuation =
-      CONTINUATIONS.some(c => upper === c || upper.split(/\s+/).every(tok => CONTINUATIONS.includes(tok) || tok === '')) &&
+      CONTINUATIONS.some(
+        (c) =>
+          upper === c ||
+          upper
+            .split(/\s+/)
+            .every((tok) => CONTINUATIONS.includes(tok) || tok === ""),
+      ) &&
       !/\d{1,2}:\d{2}/.test(line) &&
       !RE_PS_LINE.test(line);
 
     if (isContinuation && result.length > 0) {
       // Fusionar con la línea anterior
-      result[result.length - 1] = result[result.length - 1] + ' ' + line.trim();
+      result[result.length - 1] = result[result.length - 1] + " " + line.trim();
     } else {
       result.push(line);
     }
@@ -172,7 +186,7 @@ function extractAreaTokens(line: string): AreaToken[] {
       const idx = upper.indexOf(pat, pos);
       if (idx === -1) break;
       // Verificar que el rango no ya fue marcado
-      const overlap = [...used].some(u => Math.abs(u - idx) < pat.length);
+      const overlap = [...used].some((u) => Math.abs(u - idx) < pat.length);
       if (!overlap) {
         found.push({ text: pat, col: idx });
         for (let i = idx; i < idx + pat.length; i++) used.add(i);
@@ -195,7 +209,10 @@ function assignAreasToDates(
     let bestDist = Infinity;
     for (const c of cols) {
       const dist = Math.abs(area.col - c.col);
-      if (dist < bestDist) { bestDist = dist; best = c; }
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = c;
+      }
     }
     if (best && bestDist <= 60) {
       const current = map.get(best.date);
@@ -215,18 +232,20 @@ function assignAreasToDates(
 function extractName(block: EmployeeBlock): string {
   const firstLine = block.lines[0];
   // Quitar el PS y extraer apellidos
-  const afterPs = firstLine.replace(/^\s*\d{6}\s+/, '').trim();
+  const afterPs = firstLine.replace(/^\s*\d{6}\s+/, "").trim();
 
   // Tomar solo la parte antes del primer horario
   const timeIdx = afterPs.search(/\d{1,2}:\d{2}\s*(?:AM|PM)/i);
   const apellidos = (timeIdx > 0 ? afterPs.slice(0, timeIdx) : afterPs).trim();
 
   // La línea 1 puede contener el nombre y/o áreas
-  let nombre = '';
+  let nombre = "";
   if (block.lines.length > 1) {
     const l1 = block.lines[1].trim();
     // Si empieza con letras (no con área conocida), es parte del nombre
-    const isAreaLine = AREA_PATTERNS.some(p => l1.toUpperCase().startsWith(p));
+    const isAreaLine = AREA_PATTERNS.some((p) =>
+      l1.toUpperCase().startsWith(p),
+    );
     if (!isAreaLine && /^[A-ZÁÉÍÓÚÑÜ\s]+$/i.test(l1.split(/\s{3,}/)[0])) {
       const fragment = l1.split(/\s{3,}/)[0].trim();
       if (fragment && !RE_DATE.test(fragment)) {
@@ -246,7 +265,7 @@ export function parseVipText(text: string): {
   horario?: VipHorario;
   error?: string;
 } {
-  const allLines = text.split('\n');
+  const allLines = text.split("\n");
 
   // ── 1. Detectar header con fechas ────────────────────────────────────────
   let cols: ColPosition[] = [];
@@ -259,35 +278,42 @@ export function parseVipText(text: string): {
   }
 
   if (cols.length === 0) {
-    return { ok: false, error: 'No se encontró la línea de fechas en el texto.' };
+    return {
+      ok: false,
+      error: "No se encontró la línea de fechas en el texto.",
+    };
   }
 
-  const dates = cols.map(c => c.date);
+  const dates = cols.map((c) => c.date);
 
   // ── 2. Metadatos ─────────────────────────────────────────────────────────
-  let locationName = 'C. VIP';
-  let locationCode = '';
+  let locationName = "C. VIP";
+  let locationCode = "";
   let week = 0;
-  let periodStart = dates[0] ?? '';
-  let periodEnd   = dates[dates.length - 1] ?? '';
+  let periodStart = dates[0] ?? "";
+  let periodEnd = dates[dates.length - 1] ?? "";
   let generatedAt = new Date().toISOString().slice(0, 19);
 
   for (const line of allLines) {
     // Título de sucursal
     if (/C\.\s*VIP/i.test(line) && /GALER/i.test(line)) {
-      locationName = line.trim().replace(/^##\s*/, '');
+      locationName = line.trim().replace(/^##\s*/, "");
     }
     // Código + semana: "26, 2026-06-25 - 2026-07-01"
-    const weekMatch = line.match(/(\d{1,2}),\s*(\d{4}-\d{2}-\d{2})\s*-\s*(\d{4}-\d{2}-\d{2})/);
+    const weekMatch = line.match(
+      /(\d{1,2}),\s*(\d{4}-\d{2}-\d{2})\s*-\s*(\d{4}-\d{2}-\d{2})/,
+    );
     if (weekMatch) {
       week = parseInt(weekMatch[1], 10);
       periodStart = weekMatch[2];
-      periodEnd   = weekMatch[3];
+      periodEnd = weekMatch[3];
     }
     // Footer con timestamp
-    const tsMatch = line.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}),\s*C\.\s*VIP.*?([A-Z]{2}\d{4})/i);
+    const tsMatch = line.match(
+      /(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}),\s*C\.\s*VIP.*?([A-Z]{2}\d{4})/i,
+    );
     if (tsMatch) {
-      generatedAt  = tsMatch[1].replace(' ', 'T');
+      generatedAt = tsMatch[1].replace(" ", "T");
       locationCode = tsMatch[2].toUpperCase();
     }
     // Código en línea de semana
@@ -304,7 +330,7 @@ export function parseVipText(text: string): {
   const warnings: ImportWarning[] = [];
 
   for (const block of blocks) {
-    const ps   = block.ps;
+    const ps = block.ps;
     const name = extractName(block);
 
     // Mapear horarios a fechas (usando columnas del header como referencia)
@@ -339,48 +365,64 @@ export function parseVipText(text: string): {
 
       const parsed = parseTimeRange(timeRaw);
       if (!parsed) {
-        warnings.push({ ps, fecha: date, message: `Hora no parseable: "${timeRaw}"` });
+        warnings.push({
+          ps,
+          fecha: date,
+          message: `Hora no parseable: "${timeRaw}"`,
+        });
         continue;
       }
 
       // Validar que el turno es coherente
-      const entH = parseInt(parsed.entry.split(':')[0], 10) * 60 + parseInt(parsed.entry.split(':')[1], 10);
-      const extH = parseInt(parsed.exit.split(':')[0], 10)  * 60 + parseInt(parsed.exit.split(':')[1], 10);
+      const entH =
+        parseInt(parsed.entry.split(":")[0], 10) * 60 +
+        parseInt(parsed.entry.split(":")[1], 10);
+      const extH =
+        parseInt(parsed.exit.split(":")[0], 10) * 60 +
+        parseInt(parsed.exit.split(":")[1], 10);
       let exitAdj = extH;
       if (exitAdj < entH) exitAdj += 1440; // turno nocturno
       if (exitAdj - entH <= 0) {
-        warnings.push({ ps, fecha: date, message: `Turno inválido entry=${parsed.entry} exit=${parsed.exit}` });
+        warnings.push({
+          ps,
+          fecha: date,
+          message: `Turno inválido entry=${parsed.entry} exit=${parsed.exit}`,
+        });
         continue;
       }
 
-      const areaRaw = areaByDate.get(date) ?? '';
-      const area    = mapArea(areaRaw) ?? '';
+      const areaRaw = areaByDate.get(date) ?? "";
+      const area = mapArea(areaRaw) ?? "";
 
       if (!area) {
-        warnings.push({ ps, fecha: date, message: `Área no reconocida: "${areaRaw}"` });
+        warnings.push({
+          ps,
+          fecha: date,
+          message: `Área no reconocida: "${areaRaw}"`,
+        });
       }
 
       shifts.push({
         ps,
         nombre: name,
-        fecha:  date,
-        entry:  parsed.entry,
-        exit:   parsed.exit,
+        fecha: date,
+        entry: parsed.entry,
+        exit: parsed.exit,
         area_raw: areaRaw,
-        area:     area || 'APOYO',
+        area: area || "APOYO",
       });
     }
   }
 
   const horario: VipHorario = {
-    type: 'vip_horario',
+    type: "vip_horario",
     version: 1,
-    location_code:  locationCode || 'UNKNOWN',
-    location_name:  locationName,
+    location_code: locationCode || "UNKNOWN",
+    location_name: locationName,
     week,
-    period_start:   periodStart,
-    period_end:     periodEnd,
-    generated_at:   generatedAt,
+    period_start: periodStart,
+    period_end: periodEnd,
+    generated_at: generatedAt,
     dates,
     shifts,
     warnings,

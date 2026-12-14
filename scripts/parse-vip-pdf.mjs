@@ -19,19 +19,19 @@
  * El JSON resultante puede pegarse directamente en la UI (modo JSON CLI).
  */
 
-import { execSync }   from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { resolve, basename, extname } from 'node:path';
-import { parseArgs } from 'node:util';
+import { execSync } from "node:child_process";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { resolve, basename, extname } from "node:path";
+import { parseArgs } from "node:util";
 
 // ── Parsear argumentos ────────────────────────────────────────────────────
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
   options: {
-    out:  { type: 'string',  short: 'o' },
-    date: { type: 'string',  short: 'd' },
-    txt:  { type: 'boolean', default: false },
-    help: { type: 'boolean', short: 'h', default: false },
+    out: { type: "string", short: "o" },
+    date: { type: "string", short: "d" },
+    txt: { type: "boolean", default: false },
+    help: { type: "boolean", short: "h", default: false },
   },
   allowPositionals: true,
 });
@@ -58,35 +58,35 @@ if (!existsSync(inputPath)) {
 }
 
 // ── Extraer texto ──────────────────────────────────────────────────────────
-let text = '';
-const isPdf = extname(inputPath).toLowerCase() === '.pdf' && !values.txt;
+let text = "";
+const isPdf = extname(inputPath).toLowerCase() === ".pdf" && !values.txt;
 
 if (isPdf) {
   // Verificar que pdftotext está disponible
   try {
-    execSync('pdftotext -v', { stdio: 'pipe' });
+    execSync("pdftotext -v", { stdio: "pipe" });
   } catch {
     console.error(
-      'Error: pdftotext no está en el PATH.\n' +
-      'Instala poppler-utils o usa --txt con un archivo de texto ya extraído.',
+      "Error: pdftotext no está en el PATH.\n" +
+        "Instala poppler-utils o usa --txt con un archivo de texto ya extraído.",
     );
     process.exit(1);
   }
 
   try {
     console.log(`Extrayendo texto de: ${inputPath}`);
-    text = execSync(
-      `pdftotext -layout -enc UTF-8 "${inputPath}" -`,
-      { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 },
-    );
-    console.log(`Texto extraído: ${text.split('\n').length} líneas.`);
+    text = execSync(`pdftotext -layout -enc UTF-8 "${inputPath}" -`, {
+      encoding: "utf8",
+      maxBuffer: 10 * 1024 * 1024,
+    });
+    console.log(`Texto extraído: ${text.split("\n").length} líneas.`);
   } catch (e) {
-    console.error('Error al ejecutar pdftotext:', e.message);
+    console.error("Error al ejecutar pdftotext:", e.message);
     process.exit(1);
   }
 } else {
-  text = readFileSync(inputPath, 'utf8');
-  console.log(`Texto leído: ${text.split('\n').length} líneas.`);
+  text = readFileSync(inputPath, "utf8");
+  console.log(`Texto leído: ${text.split("\n").length} líneas.`);
 }
 
 // ── Parsear el texto con parseVipText ────────────────────────────────────
@@ -99,9 +99,9 @@ if (isPdf) {
    (copia simplificada de src/import/parseVipText.ts para no necesitar transpilación)
 */
 
-const RE_PS_LINE   = /^\s*(\d{6})\s+/;
+const RE_PS_LINE = /^\s*(\d{6})\s+/;
 const RE_DATE_FIND = /(\d{4}-\d{2}-\d{2})/g;
-const RE_FOOTER    = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\s*C\.\s*VIP/i;
+const RE_FOOTER = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\s*C\.\s*VIP/i;
 const RE_PAGE_HEAD = /^\s*PS\s+Nombre/i;
 
 function parseDateHeader(line) {
@@ -118,41 +118,66 @@ function amPmTo24h(raw) {
   let h = parseInt(m[1], 10);
   const min = m[2];
   const suf = m[3].toUpperCase();
-  if (suf === 'AM') { if (h === 12) h = 0; }
-  else              { if (h !== 12) h += 12; }
-  return `${String(h).padStart(2, '0')}:${min}`;
+  if (suf === "AM") {
+    if (h === 12) h = 0;
+  } else {
+    if (h !== 12) h += 12;
+  }
+  return `${String(h).padStart(2, "0")}:${min}`;
 }
 
 function parseTimeRange(raw) {
-  const m = raw.match(/(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
+  const m = raw.match(
+    /(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/i,
+  );
   if (!m) return null;
   const entry = amPmTo24h(m[1]);
-  const exit  = amPmTo24h(m[2]);
-  return (entry && exit) ? { entry, exit } : null;
+  const exit = amPmTo24h(m[2]);
+  return entry && exit ? { entry, exit } : null;
 }
 
 const AREA_MAP = {
-  'COCINA': 'COCINA', 'COMANDEROS': 'COMANDEROS', 'CORREDORES': 'CORREDORES',
-  'DULCERIA': 'DULCERIA', 'DULCERÍA': 'DULCERIA', 'TAQUILLA': 'TAQUILLA',
-  'BAÑOS': 'BAÑOS', 'BANOS': 'BAÑOS',
-  'LIMPIEZA PROFUNDA': 'LIMPIEZA PROFUNDA', 'SALAS': 'SALAS',
+  COCINA: "COCINA",
+  COMANDEROS: "COMANDEROS",
+  CORREDORES: "CORREDORES",
+  DULCERIA: "DULCERIA",
+  DULCERÍA: "DULCERIA",
+  TAQUILLA: "TAQUILLA",
+  ARQUILLAS: "ARQUILLAS",
+  BAÑOS: "BAÑOS",
+  BANOS: "BAÑOS",
+  "LIMPIEZA PROFUNDA": "LIMPIEZA PROFUNDA",
+  SALAS: "SALAS",
   // "Limpieza entre funciones" en el PDF = SALAS en el sistema
-  'LIMPIEZA ENTRE FUNCIONES': 'SALAS', 'LIMPIEZA ENTRE  FUNCIONES': 'SALAS',
-  'LIMPIEZA ENTRE': 'SALAS',
+  "LIMPIEZA ENTRE FUNCIONES": "SALAS",
+  "LIMPIEZA ENTRE  FUNCIONES": "SALAS",
+  "LIMPIEZA ENTRE": "SALAS",
   // "Apoyo a otras áreas" en el PDF = APOYO en el sistema
-  'APOYO OTRAS AREAS': 'APOYO', 'APOYO OTRAS ÁREAS': 'APOYO',
-  'APOYO': 'APOYO',
+  "APOYO OTRAS AREAS": "APOYO",
+  "APOYO OTRAS ÁREAS": "APOYO",
+  APOYO: "APOYO",
 };
 
 const AREA_PATTERNS = [
-  'LIMPIEZA ENTRE FUNCIONES','LIMPIEZA ENTRE','LIMPIEZA PROFUNDA',
-  'APOYO OTRAS AREAS','APOYO OTRAS ÁREAS','COMANDEROS',
-  'CORREDORES','TAQUILLA','DULCERÍA','DULCERIA','COCINA','SALAS',
-  'BAÑOS','BANOS','APOYO',
+  "LIMPIEZA ENTRE FUNCIONES",
+  "LIMPIEZA ENTRE",
+  "LIMPIEZA PROFUNDA",
+  "APOYO OTRAS AREAS",
+  "APOYO OTRAS ÁREAS",
+  "COMANDEROS",
+  "CORREDORES",
+  "TAQUILLA",
+  "DULCERÍA",
+  "DULCERIA",
+  "COCINA",
+  "SALAS",
+  "BAÑOS",
+  "BANOS",
+  "APOYO",
 ];
 
 function mapArea(raw) {
-  const key = raw.trim().toUpperCase().replace(/\s+/g, ' ');
+  const key = raw.trim().toUpperCase().replace(/\s+/g, " ");
   if (AREA_MAP[key]) return AREA_MAP[key];
   for (const [k, v] of Object.entries(AREA_MAP)) {
     if (k.startsWith(key) || key.startsWith(k)) return v;
@@ -164,7 +189,8 @@ function extractTimeRanges(line) {
   const results = [];
   const re = /\d{1,2}:\d{2}\s*(?:AM|PM)\s*-\s*\d{1,2}:\d{2}\s*(?:AM|PM)/gi;
   let m;
-  while ((m = re.exec(line)) !== null) results.push({ text: m[0], index: m.index });
+  while ((m = re.exec(line)) !== null)
+    results.push({ text: m[0], index: m.index });
   return results;
 }
 
@@ -177,7 +203,7 @@ function extractAreaTokens(line) {
     while (true) {
       const idx = upper.indexOf(pat, pos);
       if (idx === -1) break;
-      const overlap = [...used].some(u => Math.abs(u - idx) < pat.length);
+      const overlap = [...used].some((u) => Math.abs(u - idx) < pat.length);
       if (!overlap) {
         found.push({ text: pat, col: idx });
         for (let i = idx; i < idx + pat.length; i++) used.add(i);
@@ -191,14 +217,19 @@ function extractAreaTokens(line) {
 function assignToDate(items, cols, radiusChars = 60) {
   const map = new Map();
   for (const item of items) {
-    let best = null, bestDist = Infinity;
+    let best = null,
+      bestDist = Infinity;
     for (const c of cols) {
       const dist = Math.abs(item.index - c.col);
-      if (dist < bestDist) { bestDist = dist; best = c; }
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = c;
+      }
     }
     if (best && bestDist <= radiusChars) {
       const cur = map.get(best.date);
-      const better = !cur || (item.text && item.text.length > (cur.text || cur).length);
+      const better =
+        !cur || (item.text && item.text.length > (cur.text || cur).length);
       if (better) map.set(best.date, item.text ?? item);
     }
   }
@@ -208,10 +239,14 @@ function assignToDate(items, cols, radiusChars = 60) {
 function assignAreasToDates(areas, cols) {
   const map = new Map();
   for (const area of areas) {
-    let best = null, bestDist = Infinity;
+    let best = null,
+      bestDist = Infinity;
     for (const c of cols) {
       const dist = Math.abs(area.col - c.col);
-      if (dist < bestDist) { bestDist = dist; best = c; }
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = c;
+      }
     }
     if (best && bestDist <= 60) {
       const cur = map.get(best.date);
@@ -222,7 +257,7 @@ function assignAreasToDates(areas, cols) {
 }
 
 function parseVipTextInline(text) {
-  const allLines = text.split('\n');
+  const allLines = text.split("\n");
 
   let cols = [];
   for (const line of allLines) {
@@ -232,20 +267,36 @@ function parseVipTextInline(text) {
       break;
     }
   }
-  if (cols.length === 0) return { ok: false, error: 'No se encontró la línea de fechas.' };
+  if (cols.length === 0)
+    return { ok: false, error: "No se encontró la línea de fechas." };
 
-  const dates = cols.map(c => c.date);
+  const dates = cols.map((c) => c.date);
 
-  let locationName = 'C. VIP', locationCode = '', week = 0;
-  let periodStart = dates[0] ?? '', periodEnd = dates[dates.length - 1] ?? '';
+  let locationName = "C. VIP",
+    locationCode = "",
+    week = 0;
+  let periodStart = dates[0] ?? "",
+    periodEnd = dates[dates.length - 1] ?? "";
   let generatedAt = new Date().toISOString().slice(0, 19);
 
   for (const line of allLines) {
-    if (/C\.\s*VIP/i.test(line) && /GALER/i.test(line)) locationName = line.trim();
-    const weekMatch = line.match(/(\d{1,2}),\s*(\d{4}-\d{2}-\d{2})\s*-\s*(\d{4}-\d{2}-\d{2})/);
-    if (weekMatch) { week = parseInt(weekMatch[1], 10); periodStart = weekMatch[2]; periodEnd = weekMatch[3]; }
-    const tsMatch = line.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}),\s*C\.\s*VIP.*?([A-Z]{2}\d{4})/i);
-    if (tsMatch) { generatedAt = tsMatch[1].replace(' ', 'T'); locationCode = tsMatch[2].toUpperCase(); }
+    if (/C\.\s*VIP/i.test(line) && /GALER/i.test(line))
+      locationName = line.trim();
+    const weekMatch = line.match(
+      /(\d{1,2}),\s*(\d{4}-\d{2}-\d{2})\s*-\s*(\d{4}-\d{2}-\d{2})/,
+    );
+    if (weekMatch) {
+      week = parseInt(weekMatch[1], 10);
+      periodStart = weekMatch[2];
+      periodEnd = weekMatch[3];
+    }
+    const tsMatch = line.match(
+      /(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}),\s*C\.\s*VIP.*?([A-Z]{2}\d{4})/i,
+    );
+    if (tsMatch) {
+      generatedAt = tsMatch[1].replace(" ", "T");
+      locationCode = tsMatch[2].toUpperCase();
+    }
     const codeMatch = line.match(/([A-Z]{2}\d{4})/);
     if (codeMatch && !locationCode) locationCode = codeMatch[1];
   }
@@ -254,7 +305,8 @@ function parseVipTextInline(text) {
   const blocks = [];
   let current = null;
   for (const line of allLines) {
-    if (RE_FOOTER.test(line) || RE_PAGE_HEAD.test(line) || /^\s*$/.test(line)) continue;
+    if (RE_FOOTER.test(line) || RE_PAGE_HEAD.test(line) || /^\s*$/.test(line))
+      continue;
     const psMatch = RE_PS_LINE.exec(line);
     if (psMatch) {
       if (current) blocks.push(current);
@@ -273,16 +325,19 @@ function parseVipTextInline(text) {
 
     // Nombre
     const firstLine = lines[0];
-    const afterPs = firstLine.replace(/^\s*\d{6}\s+/, '').trim();
+    const afterPs = firstLine.replace(/^\s*\d{6}\s+/, "").trim();
     const timeIdx = afterPs.search(/\d{1,2}:\d{2}\s*(?:AM|PM)/i);
-    const apellidos = (timeIdx > 0 ? afterPs.slice(0, timeIdx) : afterPs).trim();
+    const apellidos = (
+      timeIdx > 0 ? afterPs.slice(0, timeIdx) : afterPs
+    ).trim();
     let nombre = apellidos;
     if (lines.length > 1) {
       const l1 = lines[1].trim();
-      const isArea = AREA_PATTERNS.some(p => l1.toUpperCase().startsWith(p));
+      const isArea = AREA_PATTERNS.some((p) => l1.toUpperCase().startsWith(p));
       if (!isArea && /^[A-ZÁÉÍÓÚÑÜ\s]+$/i.test(l1.split(/\s{3,}/)[0])) {
         const frag = l1.split(/\s{3,}/)[0].trim();
-        if (frag && !/\d{4}-\d{2}-\d{2}/.test(frag)) nombre = `${apellidos} ${frag}`.trim();
+        if (frag && !/\d{4}-\d{2}-\d{2}/.test(frag))
+          nombre = `${apellidos} ${frag}`.trim();
       }
     }
 
@@ -291,14 +346,18 @@ function parseVipTextInline(text) {
     const areaByDate = new Map();
 
     for (const line of lines) {
-      const trs   = extractTimeRanges(line);
+      const trs = extractTimeRanges(line);
       const areas = extractAreaTokens(line);
 
       for (const tr of trs) {
-        let best = null, bestDist = Infinity;
+        let best = null,
+          bestDist = Infinity;
         for (const c of cols) {
           const dist = Math.abs(tr.index - c.col);
-          if (dist < bestDist) { bestDist = dist; best = c; }
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = c;
+          }
         }
         if (best && bestDist <= 60 && !timeByDate.has(best.date)) {
           timeByDate.set(best.date, tr.text);
@@ -306,14 +365,19 @@ function parseVipTextInline(text) {
       }
 
       for (const area of areas) {
-        let best = null, bestDist = Infinity;
+        let best = null,
+          bestDist = Infinity;
         for (const c of cols) {
           const dist = Math.abs(area.col - c.col);
-          if (dist < bestDist) { bestDist = dist; best = c; }
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = c;
+          }
         }
         if (best && bestDist <= 60) {
           const cur = areaByDate.get(best.date);
-          if (!cur || area.text.length > cur.length) areaByDate.set(best.date, area.text);
+          if (!cur || area.text.length > cur.length)
+            areaByDate.set(best.date, area.text);
         }
       }
     }
@@ -322,22 +386,48 @@ function parseVipTextInline(text) {
       const timeRaw = timeByDate.get(date);
       if (!timeRaw) continue;
       const parsed = parseTimeRange(timeRaw);
-      if (!parsed) { warnings.push({ ps, fecha: date, message: `Hora no parseable: "${timeRaw}"` }); continue; }
-      const areaRaw = areaByDate.get(date) ?? '';
-      const area    = mapArea(areaRaw) ?? 'APOYO';
-      if (!mapArea(areaRaw)) warnings.push({ ps, fecha: date, message: `Área no reconocida: "${areaRaw}"` });
-      shifts.push({ ps, nombre, fecha: date, entry: parsed.entry, exit: parsed.exit, area_raw: areaRaw, area });
+      if (!parsed) {
+        warnings.push({
+          ps,
+          fecha: date,
+          message: `Hora no parseable: "${timeRaw}"`,
+        });
+        continue;
+      }
+      const areaRaw = areaByDate.get(date) ?? "";
+      const area = mapArea(areaRaw) ?? "APOYO";
+      if (!mapArea(areaRaw))
+        warnings.push({
+          ps,
+          fecha: date,
+          message: `Área no reconocida: "${areaRaw}"`,
+        });
+      shifts.push({
+        ps,
+        nombre,
+        fecha: date,
+        entry: parsed.entry,
+        exit: parsed.exit,
+        area_raw: areaRaw,
+        area,
+      });
     }
   }
 
   return {
     ok: true,
     horario: {
-      type: 'vip_horario', version: 1,
-      location_code: locationCode || 'UNKNOWN',
+      type: "vip_horario",
+      version: 1,
+      location_code: locationCode || "UNKNOWN",
       location_name: locationName,
-      week, period_start: periodStart, period_end: periodEnd,
-      generated_at: generatedAt, dates, shifts, warnings,
+      week,
+      period_start: periodStart,
+      period_end: periodEnd,
+      generated_at: generatedAt,
+      dates,
+      shifts,
+      warnings,
     },
   };
 }
@@ -352,27 +442,33 @@ if (!result.ok) {
 
 const { horario } = result;
 console.log(`\nHorario parseado:`);
-console.log(`  Sucursal  : ${horario.location_name} (${horario.location_code})`);
-console.log(`  Semana    : ${horario.week}  (${horario.period_start} → ${horario.period_end})`);
-console.log(`  Fechas    : ${horario.dates.join(', ')}`);
+console.log(
+  `  Sucursal  : ${horario.location_name} (${horario.location_code})`,
+);
+console.log(
+  `  Semana    : ${horario.week}  (${horario.period_start} → ${horario.period_end})`,
+);
+console.log(`  Fechas    : ${horario.dates.join(", ")}`);
 console.log(`  Turnos    : ${horario.shifts.length}`);
 if (horario.warnings.length > 0) {
   console.warn(`  Advertencias: ${horario.warnings.length}`);
-  horario.warnings.forEach(w => console.warn(`    [${w.ps}/${w.fecha}] ${w.message}`));
+  horario.warnings.forEach((w) =>
+    console.warn(`    [${w.ps}/${w.fecha}] ${w.message}`),
+  );
 }
 
 // ── Filtrar por fecha si --date ────────────────────────────────────────────
 if (values.date) {
   const targetDate = values.date;
-  const filtered = horario.shifts.filter(s => s.fecha === targetDate);
+  const filtered = horario.shifts.filter((s) => s.fecha === targetDate);
   console.log(`\nFiltrado por --date ${targetDate}: ${filtered.length} turnos`);
   horario.shifts = filtered;
 }
 
 // ── Escribir JSON ──────────────────────────────────────────────────────────
-const defaultOut = basename(inputPath).replace(/\.[^.]+$/, '') + '.json';
-const outPath    = resolve(values.out ?? defaultOut);
+const defaultOut = basename(inputPath).replace(/\.[^.]+$/, "") + ".json";
+const outPath = resolve(values.out ?? defaultOut);
 
-writeFileSync(outPath, JSON.stringify(horario, null, 2), 'utf8');
+writeFileSync(outPath, JSON.stringify(horario, null, 2), "utf8");
 console.log(`\nJSON guardado en: ${outPath}`);
 console.log('Listo. Puedes importar el JSON en la UI (botón "Importar VIP").');

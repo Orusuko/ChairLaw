@@ -8,29 +8,30 @@
  * - Sin número PS (se genera un id sintético estable por nombre)
  */
 
-import type { VipHorario, VipShift, ImportWarning } from './types';
-import type { PdfFragment } from './extractPdfText';
-import { parseTimeRange } from './timeParse';
-import { mapArea } from './areaMap';
+import type { VipHorario, VipShift, ImportWarning } from "./types";
+import type { PdfFragment } from "./extractPdfText";
+import { parseTimeRange } from "./timeParse";
+import { mapArea } from "./areaMap";
 
 const Y_TOL = 4;
 
 /** Encabezados de sección de área (tal como aparecen en el PDF) */
 const SECTION_HEADERS = [
-  'LIMPIEZA ENTRE FUNCIONES',
-  'LIMPIEZA PROFUNDA',
-  'APOYO OTRAS AREAS',
-  'APOYO OTRAS ÁREAS',
-  'COMANDEROS',
-  'CORREDORES',
-  'TAQUILLA',
-  'DULCERIA',
-  'DULCERÍA',
-  'COCINA',
-  'BAÑOS',
-  'BANOS',
-  'SALAS',
-  'APOYO',
+  "LIMPIEZA ENTRE FUNCIONES",
+  "LIMPIEZA PROFUNDA",
+  "APOYO OTRAS AREAS",
+  "APOYO OTRAS ÁREAS",
+  "COMANDEROS",
+  "CORREDORES",
+  "TAQUILLA",
+  "ARQUILLAS",
+  "DULCERIA",
+  "DULCERÍA",
+  "COCINA",
+  "BAÑOS",
+  "BANOS",
+  "SALAS",
+  "APOYO",
 ] as const;
 
 const SKIP_LINE =
@@ -57,9 +58,15 @@ function groupIntoLines(frags: PdfFragment[]): PdfLine[] {
     for (const frag of byPage.get(page)!) {
       let bucket = -1;
       for (const key of map.keys()) {
-        if (Math.abs(key - frag.y) <= Y_TOL) { bucket = key; break; }
+        if (Math.abs(key - frag.y) <= Y_TOL) {
+          bucket = key;
+          break;
+        }
       }
-      if (bucket === -1) { bucket = frag.y; map.set(bucket, []); }
+      if (bucket === -1) {
+        bucket = frag.y;
+        map.set(bucket, []);
+      }
       map.get(bucket)!.push(frag);
     }
     const pageLines = [...map.entries()]
@@ -70,7 +77,10 @@ function groupIntoLines(frags: PdfFragment[]): PdfLine[] {
           page,
           y,
           frags: sorted,
-          text: sorted.map(x => x.str).join(' ').trim(),
+          text: sorted
+            .map((x) => x.str)
+            .join(" ")
+            .trim(),
         };
       });
     lines.push(...pageLines);
@@ -81,16 +91,16 @@ function groupIntoLines(frags: PdfFragment[]): PdfLine[] {
 /** Id sintético de 6 dígitos estable a partir del nombre */
 function syntheticPs(name: string): string {
   let h = 2166136261;
-  const s = name.toUpperCase().replace(/\s+/g, ' ').trim();
+  const s = name.toUpperCase().replace(/\s+/g, " ").trim();
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return String((h >>> 0) % 1_000_000).padStart(6, '0');
+  return String((h >>> 0) % 1_000_000).padStart(6, "0");
 }
 
 function matchSectionHeader(text: string): string | null {
-  const upper = text.toUpperCase().replace(/\s+/g, ' ').trim();
+  const upper = text.toUpperCase().replace(/\s+/g, " ").trim();
   for (const h of SECTION_HEADERS) {
     if (upper === h) return h;
   }
@@ -103,13 +113,13 @@ function isEmployeeLine(text: string): boolean {
 
 function extractName(line: PdfLine): string {
   // Nombre suele estar en el primer fragmento (x ≈ 36)
-  const first = line.frags[0]?.str.trim() ?? '';
+  const first = line.frags[0]?.str.trim() ?? "";
   if (first && !/\d{1,2}:\d{2}/.test(first) && !/^\$/.test(first)) {
-    return first.replace(/\s+/g, ' ').trim();
+    return first.replace(/\s+/g, " ").trim();
   }
   // Fallback: todo lo que está antes del primer horario
   const m = line.text.match(/^(.*?)\s+(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
-  return (m?.[1] ?? line.text).replace(/\s+/g, ' ').trim();
+  return (m?.[1] ?? line.text).replace(/\s+/g, " ").trim();
 }
 
 function extractTimeRaw(line: PdfLine): string | null {
@@ -129,8 +139,14 @@ function extractTimeRaw(line: PdfLine): string | null {
 
 /** Detecta si los fragmentos corresponden a un Horario Diario */
 export function isDailyHorario(fragments: PdfFragment[]): boolean {
-  const sample = fragments.slice(0, 80).map(f => f.str).join(' ');
-  return /Horario\s+Diario/i.test(sample) || /D[ií]a:\s*\w+\s*-\s*\d{4}-\d{2}-\d{2}/i.test(sample);
+  const sample = fragments
+    .slice(0, 80)
+    .map((f) => f.str)
+    .join(" ");
+  return (
+    /Horario\s+Diario/i.test(sample) ||
+    /D[ií]a:\s*\w+\s*-\s*\d{4}-\d{2}-\d{2}/i.test(sample)
+  );
 }
 
 export function parseVipDailyFragments(fragments: PdfFragment[]): {
@@ -139,23 +155,27 @@ export function parseVipDailyFragments(fragments: PdfFragment[]): {
   error?: string;
 } {
   if (fragments.length === 0) {
-    return { ok: false, error: 'El PDF no contiene texto reconocible.' };
+    return { ok: false, error: "El PDF no contiene texto reconocible." };
   }
 
   const lines = groupIntoLines(fragments);
 
   // Fecha del día
-  let fecha = '';
-  let locationName = 'C. VIP';
-  let locationCode = '';
+  let fecha = "";
+  let locationName = "C. VIP";
+  let locationCode = "";
   let week = 0;
 
   for (const line of lines) {
     const dayM = line.text.match(/D[ií]a:\s*\w+\s*-\s*(\d{4}-\d{2}-\d{2})/i);
     if (dayM) fecha = dayM[1];
 
-    if (/C\.\s*VIP/i.test(line.text) && /GALER/i.test(line.text) && !/PAG\./i.test(line.text)) {
-      locationName = line.text.replace(/\s+/g, ' ').trim();
+    if (
+      /C\.\s*VIP/i.test(line.text) &&
+      /GALER/i.test(line.text) &&
+      !/PAG\./i.test(line.text)
+    ) {
+      locationName = line.text.replace(/\s+/g, " ").trim();
     }
 
     const footM = line.text.match(
@@ -170,13 +190,14 @@ export function parseVipDailyFragments(fragments: PdfFragment[]): {
   if (!fecha) {
     return {
       ok: false,
-      error: 'No se encontró la fecha del día (formato: "Día: Sabado - YYYY-MM-DD").',
+      error:
+        'No se encontró la fecha del día (formato: "Día: Sabado - YYYY-MM-DD").',
     };
   }
 
   const shifts: VipShift[] = [];
   const warnings: ImportWarning[] = [];
-  let currentAreaRaw = '';
+  let currentAreaRaw = "";
   const seen = new Set<string>();
 
   for (const line of lines) {
@@ -225,7 +246,7 @@ export function parseVipDailyFragments(fragments: PdfFragment[]): {
       });
     }
 
-    const area = mapArea(currentAreaRaw) ?? 'APOYO';
+    const area = mapArea(currentAreaRaw) ?? "APOYO";
     const ps = syntheticPs(name);
     const key = `${ps}|${fecha}|${parsed.entry}|${parsed.exit}|${area}`;
     if (seen.has(key)) continue;
@@ -245,14 +266,14 @@ export function parseVipDailyFragments(fragments: PdfFragment[]): {
   if (shifts.length === 0) {
     return {
       ok: false,
-      error: 'No se encontraron empleados con horario en el PDF diario.',
+      error: "No se encontraron empleados con horario en el PDF diario.",
     };
   }
 
   const horario: VipHorario = {
-    type: 'vip_horario',
+    type: "vip_horario",
     version: 1,
-    location_code: locationCode || 'UNKNOWN',
+    location_code: locationCode || "UNKNOWN",
     location_name: locationName,
     week,
     period_start: fecha,
