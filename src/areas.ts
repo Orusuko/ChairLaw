@@ -1,19 +1,20 @@
 export const AREAS = [
-  'COMANDEROS',
-  'TAQUILLA',
-  'CORREDORES',
-  'COCINA',
-  'BAÑOS',
-  'LIMPIEZA PROFUNDA',
-  'SALAS',
-  'DULCERIA',
-  'APOYO',
+  "COMANDEROS",
+  "TAQUILLA",
+  "CORREDORES",
+  "COCINA",
+  "BAÑOS",
+  "LIMPIEZA PROFUNDA",
+  "SALAS",
+  "DULCERIA",
+  "APOYO",
+  "ARQUILLAS",
 ] as const;
 
 export type AreaId = (typeof AREAS)[number];
 
 export function normalizeArea(area?: string): string {
-  return area?.trim().toUpperCase() || 'SIN ÁREA';
+  return area?.trim().toUpperCase() || "SIN ÁREA";
 }
 
 export function isValidArea(area?: string): boolean {
