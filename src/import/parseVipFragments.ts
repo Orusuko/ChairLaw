@@ -14,10 +14,10 @@
  *    horarios / áreas a fechas por proximidad de X.
  */
 
-import type { VipHorario, VipShift, ImportWarning } from './types';
-import type { PdfFragment } from './extractPdfText';
-import { parseTimeRange } from './timeParse';
-import { mapArea } from './areaMap';
+import type { VipHorario, VipShift, ImportWarning } from "./types";
+import type { PdfFragment } from "./extractPdfText";
+import { parseTimeRange } from "./timeParse";
+import { mapArea } from "./areaMap";
 
 // ── Constantes ──────────────────────────────────────────────────────────────
 
@@ -28,28 +28,29 @@ const Y_TOL = 5;
 const X_RADIUS = 50;
 
 /** Regex de utilidad */
-const RE_PS        = /^(\d{6})$/;
-const RE_DATE      = /^\d{4}-\d{2}-\d{2}$/;
+const RE_PS = /^(\d{6})$/;
+const RE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RE_TIME_FULL = /^(\d{1,2}:\d{2})\s*(AM|PM)$/i;
-const RE_TIME_SEP  = /^[-–]$/;
+const RE_TIME_SEP = /^[-–]$/;
 
 const AREA_KEYWORDS = [
-  'LIMPIEZA ENTRE FUNCIONES',
-  'LIMPIEZA ENTRE',
-  'LIMPIEZA PROFUNDA',
-  'APOYO OTRAS AREAS',
-  'APOYO OTRAS ÁREAS',
-  'COMANDEROS',
-  'CORREDORES',
-  'TAQUILLA',
-  'DULCERÍA',
-  'DULCERIA',
-  'COCINA',
-  'SALAS',
-  'BAÑOS',
-  'BANOS',
-  'APOYO',
-  'FUNCIONES',
+  "LIMPIEZA ENTRE FUNCIONES",
+  "LIMPIEZA ENTRE",
+  "LIMPIEZA PROFUNDA",
+  "APOYO OTRAS AREAS",
+  "APOYO OTRAS ÁREAS",
+  "COMANDEROS",
+  "CORREDORES",
+  "TAQUILLA",
+  "ARQUILLAS",
+  "DULCERÍA",
+  "DULCERIA",
+  "COCINA",
+  "SALAS",
+  "BAÑOS",
+  "BANOS",
+  "APOYO",
+  "FUNCIONES",
 ];
 
 // ── Tipos internos ────────────────────────────────────────────────────────
@@ -82,19 +83,25 @@ function groupIntoLines(frags: PdfFragment[]): PdfLine[] {
   for (const frag of frags) {
     let bucket = -1;
     for (const key of map.keys()) {
-      if (Math.abs(key - frag.y) <= Y_TOL) { bucket = key; break; }
+      if (Math.abs(key - frag.y) <= Y_TOL) {
+        bucket = key;
+        break;
+      }
     }
-    if (bucket === -1) { bucket = frag.y; map.set(bucket, []); }
+    if (bucket === -1) {
+      bucket = frag.y;
+      map.set(bucket, []);
+    }
     map.get(bucket)!.push(frag);
   }
   return [...map.entries()]
-    .sort((a, b) => b[0] - a[0])          // arriba a abajo
+    .sort((a, b) => b[0] - a[0]) // arriba a abajo
     .map(([y, f]) => ({ y, frags: f.sort((a, b) => a.x - b.x) }));
 }
 
 /** Devuelve el texto completo de una línea (fragmentos separados por espacio) */
 function lineText(line: PdfLine): string {
-  return line.frags.map(f => f.str).join(' ');
+  return line.frags.map((f) => f.str).join(" ");
 }
 
 /** Asigna X de un fragmento a la columna de fecha más cercana dentro del radio */
@@ -103,9 +110,12 @@ function nearestCol(x: number, cols: ColDef[]): ColDef | null {
   let bestDist = Infinity;
   for (const c of cols) {
     const d = Math.abs(x - c.x);
-    if (d < bestDist) { bestDist = d; best = c; }
+    if (d < bestDist) {
+      bestDist = d;
+      best = c;
+    }
   }
-  return (best && bestDist <= X_RADIUS) ? best : null;
+  return best && bestDist <= X_RADIUS ? best : null;
 }
 
 /**
@@ -113,13 +123,19 @@ function nearestCol(x: number, cols: ColDef[]): ColDef | null {
  * "08:30 AM - 04:30 PM" usando fragmentos adyacentes.
  * Devuelve Map<fecha, rango_raw>.
  */
-function extractTimesFromLine(frags: PdfFragment[], cols: ColDef[]): Map<string, string> {
+function extractTimesFromLine(
+  frags: PdfFragment[],
+  cols: ColDef[],
+): Map<string, string> {
   const result = new Map<string, string>();
   // Buscar patrones: [h:mm] [AM|PM] [-] [h:mm] [AM|PM]
   // Los fragmentos pueden estar separados o juntos según el PDF
   for (let i = 0; i < frags.length; i++) {
     // Caso 1: un solo fragmento contiene el rango completo "08:30 AM - 04:30 PM"
-    const full = /(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/i.exec(frags[i].str);
+    const full =
+      /(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/i.exec(
+        frags[i].str,
+      );
     if (full) {
       const col = nearestCol(frags[i].x, cols);
       if (col) result.set(col.date, frags[i].str.trim());
@@ -140,13 +156,18 @@ function extractTimesFromLine(frags: PdfFragment[], cols: ColDef[]): Map<string,
       const gap = frags[j].x - (frags[lastIdx].x + frags[lastIdx].width);
       // Fragmentos demasiado separados → pertenecen a otra columna
       if (gap > 40) break;
-      timeParts += ' ' + frags[j].str.trim();
+      timeParts += " " + frags[j].str.trim();
       lastIdx = j;
       if (RE_TIME_SEP.test(frags[j].str.trim())) foundSep = true;
       // Verificar si ya tenemos un rango completo
-      if (/(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/i.test(timeParts)) {
+      if (
+        /(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/i.test(
+          timeParts,
+        )
+      ) {
         const col = nearestCol(frags[i].x, cols);
-        if (col && !result.has(col.date)) result.set(col.date, timeParts.trim());
+        if (col && !result.has(col.date))
+          result.set(col.date, timeParts.trim());
         i = lastIdx; // avanzar el cursor
         break;
       }
@@ -160,22 +181,33 @@ function extractTimesFromLine(frags: PdfFragment[], cols: ColDef[]): Map<string,
  * Detecta tokens de área en una línea y los asigna a fechas por X.
  * Maneja áreas multipalabra que pueden estar distribuidas en varios fragmentos.
  */
-function extractAreasFromLine(frags: PdfFragment[], cols: ColDef[]): Map<string, string> {
+function extractAreasFromLine(
+  frags: PdfFragment[],
+  cols: ColDef[],
+): Map<string, string> {
   const result = new Map<string, string>();
   if (frags.length === 0) return result;
 
   // Intentar agrupar fragmentos adyacentes (gap < 30pt) en frases
-  interface PhraseGroup { text: string; x: number; width: number }
+  interface PhraseGroup {
+    text: string;
+    x: number;
+    width: number;
+  }
   const phrases: PhraseGroup[] = [];
-  let cur: PhraseGroup = { text: frags[0].str, x: frags[0].x, width: frags[0].width };
+  let cur: PhraseGroup = {
+    text: frags[0].str,
+    x: frags[0].x,
+    width: frags[0].width,
+  };
 
   for (let i = 1; i < frags.length; i++) {
     const gap = frags[i].x - (cur.x + cur.width);
     if (gap < 30) {
       cur = {
-        text: cur.text + ' ' + frags[i].str,
+        text: cur.text + " " + frags[i].str,
         x: cur.x,
-        width: (frags[i].x + frags[i].width) - cur.x,
+        width: frags[i].x + frags[i].width - cur.x,
       };
     } else {
       phrases.push(cur);
@@ -185,13 +217,16 @@ function extractAreasFromLine(frags: PdfFragment[], cols: ColDef[]): Map<string,
   phrases.push(cur);
 
   for (const phrase of phrases) {
-    const upper = phrase.text.toUpperCase().replace(/\s+/g, ' ').trim();
+    const upper = phrase.text.toUpperCase().replace(/\s+/g, " ").trim();
     // Buscar la coincidencia más larga
-    const matched = AREA_KEYWORDS.find(k => upper === k || upper.startsWith(k) || k.startsWith(upper));
+    const matched = AREA_KEYWORDS.find(
+      (k) => upper === k || upper.startsWith(k) || k.startsWith(upper),
+    );
     if (!matched) continue;
 
     // "FUNCIONES" suelto es continuación de "LIMPIEZA ENTRE"
-    const areaText = (matched === 'FUNCIONES') ? 'LIMPIEZA ENTRE FUNCIONES' : upper;
+    const areaText =
+      matched === "FUNCIONES" ? "LIMPIEZA ENTRE FUNCIONES" : upper;
 
     const col = nearestCol(phrase.x, cols);
     if (!col) continue;
@@ -209,9 +244,9 @@ function extractAreasFromLine(frags: PdfFragment[], cols: ColDef[]): Map<string,
 function isAreaContinuationLine(line: PdfLine): boolean {
   const text = lineText(line).trim().toUpperCase();
   return (
-    text === 'FUNCIONES' ||
-    /^(FUNCIONES\s+)+$/.test(text)
-  ) && !/\d{1,2}:\d{2}/.test(text);
+    (text === "FUNCIONES" || /^(FUNCIONES\s+)+$/.test(text)) &&
+    !/\d{1,2}:\d{2}/.test(text)
+  );
 }
 
 // ── Parser principal ──────────────────────────────────────────────────────
@@ -222,7 +257,7 @@ export function parseVipFragments(fragments: PdfFragment[]): {
   error?: string;
 } {
   if (fragments.length === 0) {
-    return { ok: false, error: 'El PDF no contiene texto reconocible.' };
+    return { ok: false, error: "El PDF no contiene texto reconocible." };
   }
 
   const lines = groupIntoLines(fragments);
@@ -231,8 +266,8 @@ export function parseVipFragments(fragments: PdfFragment[]): {
   let cols: ColDef[] = [];
   for (const line of lines) {
     const dateCols = line.frags
-      .filter(f => RE_DATE.test(f.str.trim()))
-      .map(f => ({ date: f.str.trim(), x: f.x }));
+      .filter((f) => RE_DATE.test(f.str.trim()))
+      .map((f) => ({ date: f.str.trim(), x: f.x }));
     if (dateCols.length >= 5) {
       cols = dateCols;
       break;
@@ -240,23 +275,26 @@ export function parseVipFragments(fragments: PdfFragment[]): {
   }
 
   if (cols.length === 0) {
-    return { ok: false, error: 'No se encontró la línea de fechas en el PDF.' };
+    return { ok: false, error: "No se encontró la línea de fechas en el PDF." };
   }
 
-  const dates = cols.map(c => c.date);
+  const dates = cols.map((c) => c.date);
 
   // ── 2. Metadatos ──────────────────────────────────────────────────────────
-  let locationName = 'C. VIP';
-  let locationCode = '';
+  let locationName = "C. VIP";
+  let locationCode = "";
   let week = 0;
-  const periodStart = dates[0] ?? '';
-  const periodEnd   = dates[dates.length - 1] ?? '';
+  const periodStart = dates[0] ?? "";
+  const periodEnd = dates[dates.length - 1] ?? "";
   const generatedAt = new Date().toISOString().slice(0, 19);
 
   for (const line of lines) {
     const text = lineText(line);
-    if (/C\.\s*VIP/i.test(text) && /GALER/i.test(text)) locationName = text.trim();
-    const weekM = text.match(/(\d{1,2}),\s*\d{4}-\d{2}-\d{2}\s*[-–]\s*\d{4}-\d{2}-\d{2}/);
+    if (/C\.\s*VIP/i.test(text) && /GALER/i.test(text))
+      locationName = text.trim();
+    const weekM = text.match(
+      /(\d{1,2}),\s*\d{4}-\d{2}-\d{2}\s*[-–]\s*\d{4}-\d{2}-\d{2}/,
+    );
     if (weekM) week = parseInt(weekM[1], 10);
     const codeM = text.match(/([A-Z]{2}\d{4})/);
     if (codeM && !locationCode) locationCode = codeM[1];
@@ -268,19 +306,23 @@ export function parseVipFragments(fragments: PdfFragment[]): {
 
   for (const line of lines) {
     // Ignorar header de fechas y footers
-    if (cols.length > 0 && line.frags.some(f => RE_DATE.test(f.str.trim()))) {
-      const dateFrags = line.frags.filter(f => RE_DATE.test(f.str.trim()));
+    if (cols.length > 0 && line.frags.some((f) => RE_DATE.test(f.str.trim()))) {
+      const dateFrags = line.frags.filter((f) => RE_DATE.test(f.str.trim()));
       if (dateFrags.length >= 5) continue; // es el header
     }
     const text = lineText(line);
-    if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}.*C\.\s*VIP/i.test(text)) continue; // footer
+    if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}.*C\.\s*VIP/i.test(text))
+      continue; // footer
     if (/^\s*PS\s+Nombre/i.test(text)) continue; // repetición de header
 
     // Detectar línea de PS
-    const psMatch = line.frags.find(f => RE_PS.test(f.str.trim()));
+    const psMatch = line.frags.find((f) => RE_PS.test(f.str.trim()));
     if (psMatch && line.frags[0] && RE_PS.test(line.frags[0].str.trim())) {
       if (current) blocks.push(current);
-      current = { ps: psMatch.str.trim(), lines: [{ y: line.y, frags: line.frags }] };
+      current = {
+        ps: psMatch.str.trim(),
+        lines: [{ y: line.y, frags: line.frags }],
+      };
     } else if (current) {
       current.lines.push({ y: line.y, frags: line.frags });
     }
@@ -298,7 +340,7 @@ export function parseVipFragments(fragments: PdfFragment[]): {
     // que no sean el PS, no sean fechas, no sean horarios, ni áreas
     const nameLine = block.lines[0];
     const nameParts = nameLine.frags
-      .filter(f => {
+      .filter((f) => {
         const u = f.str.trim().toUpperCase();
         return (
           !RE_PS.test(u) &&
@@ -310,23 +352,23 @@ export function parseVipFragments(fragments: PdfFragment[]): {
           u.length > 0
         );
       })
-      .map(f => f.str.trim());
+      .map((f) => f.str.trim());
 
     // Añadir segunda línea si contiene texto puro (parte del nombre)
     if (block.lines.length > 1) {
       const l2 = block.lines[1];
       const l2text = lineText(l2).trim().toUpperCase();
-      const isAreaLine = AREA_KEYWORDS.some(k => l2text.startsWith(k));
+      const isAreaLine = AREA_KEYWORDS.some((k) => l2text.startsWith(k));
       const isTimeLine = /\d{1,2}:\d{2}/.test(l2text);
       if (!isAreaLine && !isTimeLine && /^[A-ZÁÉÍÓÚÑÜ\s]+$/.test(l2text)) {
         const nameFrag = l2.frags
-          .filter(f => /^[A-ZÁÉÍÓÚÑÜ]+$/i.test(f.str.trim()))
-          .map(f => f.str.trim());
+          .filter((f) => /^[A-ZÁÉÍÓÚÑÜ]+$/i.test(f.str.trim()))
+          .map((f) => f.str.trim());
         nameParts.push(...nameFrag);
       }
     }
 
-    const name = nameParts.join(' ').trim() || `PS ${ps}`;
+    const name = nameParts.join(" ").trim() || `PS ${ps}`;
 
     // Extraer horarios (todas las líneas del bloque)
     const timeByDate = new Map<string, string>();
@@ -341,7 +383,10 @@ export function parseVipFragments(fragments: PdfFragment[]): {
     // con la línea anterior del bloque
     const mergedLines: BlockLine[] = [];
     for (let i = 0; i < block.lines.length; i++) {
-      const pdfLine: PdfLine = { y: block.lines[i].y, frags: block.lines[i].frags };
+      const pdfLine: PdfLine = {
+        y: block.lines[i].y,
+        frags: block.lines[i].frags,
+      };
       if (isAreaContinuationLine(pdfLine) && mergedLines.length > 0) {
         // Agregar fragmentos al bloque anterior con X corregida
         const prev = mergedLines[mergedLines.length - 1];
@@ -349,7 +394,7 @@ export function parseVipFragments(fragments: PdfFragment[]): {
           y: prev.y,
           frags: [
             ...prev.frags,
-            ...block.lines[i].frags.map(f => ({
+            ...block.lines[i].frags.map((f) => ({
               ...f,
               // Si "FUNCIONES" está en X parecida a "LIMPIEZA ENTRE", ya está OK;
               // si no, lo dejamos como está para que nearestCol haga su trabajo
@@ -379,46 +424,62 @@ export function parseVipFragments(fragments: PdfFragment[]): {
 
       const parsed = parseTimeRange(timeRaw);
       if (!parsed) {
-        warnings.push({ ps, fecha: date, message: `Hora no parseable: "${timeRaw}"` });
+        warnings.push({
+          ps,
+          fecha: date,
+          message: `Hora no parseable: "${timeRaw}"`,
+        });
         continue;
       }
 
-      const entMin = parseInt(parsed.entry.split(':')[0], 10) * 60 + parseInt(parsed.entry.split(':')[1], 10);
-      const extMin = parseInt(parsed.exit.split(':')[0], 10)  * 60 + parseInt(parsed.exit.split(':')[1], 10);
+      const entMin =
+        parseInt(parsed.entry.split(":")[0], 10) * 60 +
+        parseInt(parsed.entry.split(":")[1], 10);
+      const extMin =
+        parseInt(parsed.exit.split(":")[0], 10) * 60 +
+        parseInt(parsed.exit.split(":")[1], 10);
       const exitAdj = extMin < entMin ? extMin + 1440 : extMin;
       if (exitAdj - entMin <= 0) {
-        warnings.push({ ps, fecha: date, message: `Turno inválido entry=${parsed.entry} exit=${parsed.exit}` });
+        warnings.push({
+          ps,
+          fecha: date,
+          message: `Turno inválido entry=${parsed.entry} exit=${parsed.exit}`,
+        });
         continue;
       }
 
-      const areaRaw = areaByDate.get(date) ?? '';
-      const area    = mapArea(areaRaw) ?? '';
+      const areaRaw = areaByDate.get(date) ?? "";
+      const area = mapArea(areaRaw) ?? "";
 
       if (!area) {
-        warnings.push({ ps, fecha: date, message: `Área no reconocida: "${areaRaw || 'vacío'}"` });
+        warnings.push({
+          ps,
+          fecha: date,
+          message: `Área no reconocida: "${areaRaw || "vacío"}"`,
+        });
       }
 
       shifts.push({
         ps,
         nombre: name,
-        fecha:  date,
-        entry:  parsed.entry,
-        exit:   parsed.exit,
+        fecha: date,
+        entry: parsed.entry,
+        exit: parsed.exit,
         area_raw: areaRaw,
-        area:   area || 'APOYO',
+        area: area || "APOYO",
       });
     }
   }
 
   const horario: VipHorario = {
-    type: 'vip_horario',
+    type: "vip_horario",
     version: 1,
-    location_code:  locationCode || 'UNKNOWN',
-    location_name:  locationName,
+    location_code: locationCode || "UNKNOWN",
+    location_name: locationName,
     week,
-    period_start:   periodStart,
-    period_end:     periodEnd,
-    generated_at:   generatedAt,
+    period_start: periodStart,
+    period_end: periodEnd,
+    generated_at: generatedAt,
     dates,
     shifts,
     warnings,

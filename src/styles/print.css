@@ -74,6 +74,21 @@
   overflow: visible !important;
 }
 
+/* La tabla capturada directamente no debe arrastrar su margen lateral
+   (html-to-image lo convierte en un hueco a la izquierda y recorta la derecha). */
+.capturing-export.table-outer {
+  margin: 0 !important;
+}
+
+/* Nombres en una sola línea durante la captura: html-to-image fija en px la
+   altura de cada celda, así que un salto de línea extra se sale del cuadro.
+   Con la tabla en max-content la columna se ensancha para que el nombre quepa. */
+.capturing-export .gui-td-inner,
+.capturing-export .gui-table-row.mass-mode .gui-td.col-1 .gui-td-inner {
+  white-space: nowrap !important;
+  line-height: 1.3;
+}
+
 /* Las barras son útiles en pantalla, pero no forman parte de la imagen. */
 .capturing-export,
 .capturing-export * {
