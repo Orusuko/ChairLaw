@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseTimeRange, amPmTo24h } from '../import/timeParse';
 import { mapArea } from '../import/areaMap';
 import { mapToEmployees } from '../import/mapToEmployees';
+import { parseVipDailyFragments } from '../import/parseVipDailyFragments';
+import type { PdfFragment } from '../import/extractPdfText';
 import type { VipHorario } from '../import/types';
 
 describe('parseTimeRange / amPmTo24h', () => {
@@ -41,6 +43,35 @@ describe('mapArea', () => {
   it('APOYO OTRAS AREAS → APOYO', () => {
     expect(mapArea('APOYO OTRAS AREAS')).toBe('APOYO');
     expect(mapArea('APOYO OTRAS ÁREAS')).toBe('APOYO');
+  });
+
+  it('Apoyo a otras áreas → APOYO', () => {
+    expect(mapArea('APOYO A OTRAS AREAS')).toBe('APOYO');
+    expect(mapArea('Apoyo a otras áreas')).toBe('APOYO');
+    expect(mapArea('Apoyo  a  otras')).toBe('APOYO');
+  });
+});
+
+describe('parseVipDailyFragments', () => {
+  function frag(str: string, x: number, y: number): PdfFragment {
+    return { str, x, y, width: str.length * 5, page: 1 };
+  }
+
+  it('detecta la sección "Apoyo a otras áreas"', () => {
+    const r = parseVipDailyFragments([
+      frag('Horario Diario', 36, 800),
+      frag('Día: Domingo - 2026-12-20', 36, 780),
+      frag('COMANDEROS', 36, 700),
+      frag('PEREZ JUAN', 36, 680),
+      frag('09:00 AM 04:30 PM', 200, 680),
+      frag('Apoyo a otras áreas', 36, 660),
+      frag('MONROY JOSE LUIS', 36, 640),
+      frag('09:00 AM 04:30 PM', 200, 640),
+    ]);
+    expect(r.ok).toBe(true);
+    const byName = Object.fromEntries(r.horario!.shifts.map(s => [s.nombre, s.area]));
+    expect(byName['PEREZ JUAN']).toBe('COMANDEROS');
+    expect(byName['MONROY JOSE LUIS']).toBe('APOYO');
   });
 });
 

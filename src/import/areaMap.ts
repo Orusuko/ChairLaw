@@ -21,18 +21,37 @@ const AREA_MAP: Record<string, string> = {
   "LIMPIEZA ENTRE  FUNCIONES": "SALAS",
   "LIMPIEZA ENTRE": "SALAS",
   // "Apoyo a otras áreas" en el PDF = área APOYO en el sistema
+  "APOYO A OTRAS AREAS": "APOYO",
   "APOYO OTRAS AREAS": "APOYO",
-  "APOYO OTRAS ÁREAS": "APOYO",
   APOYO: "APOYO",
 };
+
+/** Mayúsculas, sin acentos (conserva Ñ) y espacios colapsados. */
+export function normalizeAreaText(raw: string): string {
+  return raw
+    .toUpperCase()
+    .replace(/Ñ/g, "\u0000")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\u0000/g, "Ñ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** "Apoyo a otras áreas" (completo o partido en varias líneas). */
+export function isApoyoHeader(raw: string): boolean {
+  return /^APOYO(?: A)?(?: OTRAS)?(?: AREAS)?$/.test(normalizeAreaText(raw));
+}
 
 /**
  * Mapea el nombre de área del PDF al catálogo de Cine.
  * Retorna null si no hay coincidencia.
  */
 export function mapArea(raw: string): string | null {
-  const key = raw.trim().toUpperCase().replace(/\s+/g, " ");
+  const key = normalizeAreaText(raw);
+  if (!key) return null;
   if (AREA_MAP[key]) return AREA_MAP[key];
+  if (isApoyoHeader(key)) return "APOYO";
 
   // Coincidencia parcial: buscar si alguna clave empieza con la cadena
   for (const [k, v] of Object.entries(AREA_MAP)) {
