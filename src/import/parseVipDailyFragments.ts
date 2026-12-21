@@ -11,7 +11,7 @@
 import type { VipHorario, VipShift, ImportWarning } from "./types";
 import type { PdfFragment } from "./extractPdfText";
 import { parseTimeRange } from "./timeParse";
-import { mapArea } from "./areaMap";
+import { isApoyoHeader, mapArea, normalizeAreaText } from "./areaMap";
 
 const Y_TOL = 4;
 
@@ -19,8 +19,6 @@ const Y_TOL = 4;
 const SECTION_HEADERS = [
   "LIMPIEZA ENTRE FUNCIONES",
   "LIMPIEZA PROFUNDA",
-  "APOYO OTRAS AREAS",
-  "APOYO OTRAS ÁREAS",
   "COMANDEROS",
   "CORREDORES",
   "TAQUILLA",
@@ -100,9 +98,10 @@ function syntheticPs(name: string): string {
 }
 
 function matchSectionHeader(text: string): string | null {
-  const upper = text.toUpperCase().replace(/\s+/g, " ").trim();
+  const upper = normalizeAreaText(text);
+  if (isApoyoHeader(upper)) return "APOYO";
   for (const h of SECTION_HEADERS) {
-    if (upper === h) return h;
+    if (upper === normalizeAreaText(h)) return h;
   }
   return null;
 }

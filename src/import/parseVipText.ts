@@ -117,6 +117,8 @@ const AREA_PATTERNS = [
   "LIMPIEZA ENTRE FUNCIONES",
   "LIMPIEZA ENTRE",
   "LIMPIEZA PROFUNDA",
+  "APOYO A OTRAS AREAS",
+  "APOYO A OTRAS ÁREAS",
   "APOYO OTRAS AREAS",
   "APOYO OTRAS ÁREAS",
   // 'FUNCIONES' suelto eliminado — falso positivo cuando aparece en 2ª línea
